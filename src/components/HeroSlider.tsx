@@ -17,8 +17,8 @@ export function HeroSlider() {
     if (i >= slides.length) setI(0);
   }, [slides.length, i]);
 
-  if (!slides.length) return null;
   const s = slides[Math.min(i, slides.length - 1)];
+  if (!s) return null;
 
   return (
     <section className="relative overflow-hidden border-b border-border">
