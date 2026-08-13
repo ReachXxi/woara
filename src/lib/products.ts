@@ -20,7 +20,7 @@ export const seedProducts: Product[] = [
   {
     id: "p1",
     name: "Charcoal Brushstroke Palazzo",
-    price: 48000,
+    price: 120,
     category: "Palazzo",
     image: p1.url,
     description:
@@ -30,7 +30,7 @@ export const seedProducts: Product[] = [
   {
     id: "p2",
     name: "Amethyst Marble Palazzo",
-    price: 52000,
+    price: 135,
     category: "Palazzo",
     image: p2.url,
     description:
@@ -40,7 +40,7 @@ export const seedProducts: Product[] = [
   {
     id: "p3",
     name: "Patchwork Heritage Palazzo",
-    price: 65000,
+    price: 180,
     category: "Limited",
     image: p3.url,
     description:
@@ -50,7 +50,7 @@ export const seedProducts: Product[] = [
   {
     id: "p4",
     name: "Teal Feather Ankara Palazzo",
-    price: 55000,
+    price: 145,
     category: "Ankara",
     image: p4.url,
     description:
@@ -128,4 +128,4 @@ export function resetProducts() {
 }
 
 export const formatPrice = (n: number) =>
-  new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
