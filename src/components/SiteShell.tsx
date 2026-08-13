@@ -1,30 +1,46 @@
 import { Link } from "@tanstack/react-router";
-import { Menu, X, Instagram } from "lucide-react";
+import { Menu, X, Instagram, ShoppingBag } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { AdBanner } from "@/components/AdBanner";
+import { cartCount, useCart } from "@/lib/cart";
+import { useContent } from "@/lib/content";
 
 const nav = [
   { to: "/", label: "Shop" },
-  { to: "/about", label: "Atelier" },
+  { to: "/gallery", label: "Gallery" },
+  { to: "/about", label: "About Us" },
+  { to: "/contact", label: "Contact Us" },
+  { to: "/cart", label: "Cart" },
   { to: "/admin", label: "Admin" },
-];
+] as const;
 
 function Wordmark({ className = "" }: { className?: string }) {
   return (
     <Link to="/" className={`wordmark inline-flex items-baseline gap-2 text-foreground ${className}`}>
       <span className="text-lg sm:text-xl">WỌ</span>
-      <span className="text-lg sm:text-xl text-accent">ÀRÁ</span>
+      <span className="text-lg sm:text-xl gold-text">ÀRÁ</span>
     </Link>
   );
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const count = cartCount(useCart());
+  const content = useContent();
 
   return (
     <div className="min-h-screen bg-background lg:pr-[264px]">
       {/* Mobile bar */}
-      <header className="sticky top-0 z-40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border bg-background/90 px-5 py-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-40 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-border bg-background/90 px-5 py-4 backdrop-blur lg:hidden">
         <Wordmark />
+        <Link to="/cart" className="relative shrink-0 rounded-sm border border-border p-2 text-foreground">
+          <ShoppingBag className="h-4 w-4" />
+          {count > 0 && (
+            <span className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-foreground">
+              {count}
+            </span>
+          )}
+        </Link>
         <button
           aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpen((v) => !v)}
@@ -43,7 +59,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   to={n.to}
                   onClick={() => setOpen(false)}
                   className="wordmark text-sm text-muted-foreground"
-                  activeProps={{ className: "wordmark text-sm text-foreground" }}
+                  activeProps={{ className: "wordmark text-sm text-accent" }}
                   activeOptions={{ exact: n.to === "/" }}
                 >
                   {n.label}
@@ -58,9 +74,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <aside className="fixed right-0 top-0 z-40 hidden h-screen w-[264px] flex-col justify-between border-l border-border bg-card px-8 py-10 lg:flex">
         <div>
           <Wordmark className="text-xl" />
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Hand-printed adire &amp; ankara palazzo, cut in small runs in Lagos.
-          </p>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{content.settings.tagline}</p>
         </div>
 
         <nav>
@@ -69,11 +83,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
               <li key={n.to}>
                 <Link
                   to={n.to}
-                  className="wordmark hairline-link text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  activeProps={{ className: "wordmark hairline-link text-sm text-foreground" }}
+                  className="wordmark hairline-link text-sm text-muted-foreground transition-colors hover:text-accent"
+                  activeProps={{ className: "wordmark hairline-link text-sm text-accent" }}
                   activeOptions={{ exact: n.to === "/" }}
                 >
                   {n.label}
+                  {n.to === "/cart" && count > 0 ? ` (${count})` : ""}
                 </Link>
               </li>
             ))}
@@ -82,10 +97,10 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
         <div className="space-y-3 text-xs text-muted-foreground">
           <a
-            href="https://instagram.com"
+            href={content.contact.instagram}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 hairline-link hover:text-foreground"
+            className="inline-flex items-center gap-2 hairline-link hover:text-accent"
           >
             <Instagram className="h-3.5 w-3.5" /> @wo.ara
           </a>
@@ -93,11 +108,14 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
+      <AdBanner />
       <main>{children}</main>
 
-      <footer className="border-t border-border px-5 py-10 sm:px-10 lg:hidden">
+      <footer className="border-t border-border px-5 py-10 sm:px-10 lg:px-16">
         <Wordmark />
-        <p className="mt-3 text-xs text-muted-foreground">© {new Date().getFullYear()} Wọ Àrá — Lagos</p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          © {new Date().getFullYear()} Wọ Àrá — Lagos
+        </p>
       </footer>
     </div>
   );
