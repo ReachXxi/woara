@@ -64,17 +64,6 @@ export type SiteContent = {
     couponPct: number;
   };
   approvals: { requireReceipt: boolean };
-  logo: { mode: "text", image: "", primary: "WỌ", secondary: "ÀRÁ" },
-  theme: { preset: "midnight-gold", tokens: defaultTheme },
-  checkout: {
-    vatRate: 7.5,
-    shippingFee: 25,
-    freeShippingOver: 400,
-    discountPct: 0,
-    couponCode: "WOARA10",
-    couponPct: 10,
-  },
-  approvals: { requireReceipt: true },
   settings: {
     whatsapp: string;
     checkoutMessage: string;
