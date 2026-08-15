@@ -1,4 +1,5 @@
 import { createStore } from "./store";
+import { defaultTheme, type ThemeTokens } from "./theme";
 import p1 from "@/assets/p1.png.asset.json";
 import p2 from "@/assets/p2.png.asset.json";
 import p3 from "@/assets/p3.png.asset.json";
@@ -13,7 +14,7 @@ export type HeroSlide = {
   ctaLabel: string;
 };
 
-export type GalleryItem = { id: string; image: string; caption: string };
+export type GalleryItem = { id: string; image: string; caption: string; description: string };
 
 export type Ad = {
   id: string;
@@ -37,7 +38,12 @@ export type SiteContent = {
     body: string[];
     image: string;
   };
-  gallery: { title: string; blurb: string; items: GalleryItem[] };
+  gallery: {
+    title: string;
+    blurb: string;
+    items: GalleryItem[];
+    hero: { video: string; poster: string; title: string; subtitle: string };
+  };
   contact: {
     title: string;
     blurb: string;
@@ -47,6 +53,17 @@ export type SiteContent = {
     instagram: string;
   };
   ads: Ad[];
+  logo: { mode: "text" | "image"; image: string; primary: string; secondary: string };
+  theme: { preset: string; tokens: ThemeTokens };
+  checkout: {
+    vatRate: number;
+    shippingFee: number;
+    freeShippingOver: number;
+    discountPct: number;
+    couponCode: string;
+    couponPct: number;
+  };
+  approvals: { requireReceipt: boolean };
   settings: {
     whatsapp: string;
     checkoutMessage: string;
@@ -103,11 +120,22 @@ export const defaultContent: SiteContent = {
     title: "The Gallery",
     blurb: "Pieces in the studio, on the street, and on the people who wear them.",
     items: [
-      { id: "g1", image: p1.url, caption: "Charcoal brushstroke, studio light" },
-      { id: "g2", image: p2.url, caption: "Amethyst marble" },
-      { id: "g3", image: p3.url, caption: "Patchwork heritage" },
-      { id: "g4", image: p4.url, caption: "Teal feather ankara" },
+      {
+        id: "g1",
+        image: p1.url,
+        caption: "Charcoal brushstroke, studio light",
+        description: "Hand-brushed adire, photographed the morning it came off the line.",
+      },
+      { id: "g2", image: p2.url, caption: "Amethyst marble", description: "Tie-dye marbling in purple and gold — one of four." },
+      { id: "g3", image: p3.url, caption: "Patchwork heritage", description: "Vintage adire panels stitched into a one-of-one." },
+      { id: "g4", image: p4.url, caption: "Teal feather ankara", description: "Feather-print ankara cut full through the leg." },
     ],
+    hero: {
+      video: "https://cdn.coverr.co/videos/coverr-a-woman-in-a-yellow-dress-2633/1080p.mp4",
+      poster: p3.url,
+      title: "Welcome to Wọ Àrá",
+      subtitle: "Cloth in motion — the studio, the street, the people who wear it.",
+    },
   },
   contact: {
     title: "Contact Us",
@@ -128,6 +156,17 @@ export const defaultContent: SiteContent = {
       ctaUrl: "/",
     },
   ],
+  logo: { mode: "text", image: "", primary: "WỌ", secondary: "ÀRÁ" },
+  theme: { preset: "midnight-gold", tokens: defaultTheme },
+  checkout: {
+    vatRate: 7.5,
+    shippingFee: 25,
+    freeShippingOver: 400,
+    discountPct: 0,
+    couponCode: "WOARA10",
+    couponPct: 10,
+  },
+  approvals: { requireReceipt: true },
   settings: {
     whatsapp: "+14379622003",
     checkoutMessage:

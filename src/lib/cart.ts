@@ -6,6 +6,9 @@ export type CartLine = {
   price: number;
   image: string;
   qty: number;
+  vatRate?: number;
+  shippingFee?: number;
+  discountPct?: number;
 };
 
 export const cartStore = createStore<CartLine[]>("wo-ara-cart-v1", []);
@@ -41,3 +44,54 @@ export const usd = (n: number) =>
 
 export const ngn = (n: number) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(n);
+
+export type CheckoutConfig = {
+  vatRate: number;
+  shippingFee: number;
+  freeShippingOver: number;
+  discountPct: number;
+  couponCode: string;
+  couponPct: number;
+};
+
+export type Charges = {
+  subtotal: number;
+  discount: number;
+  taxable: number;
+  vat: number;
+  shipping: number;
+  total: number;
+};
+
+export function computeCharges(lines: CartLine[], cfg: CheckoutConfig, code = ""): Charges {
+  const subtotal = cartTotal(lines);
+  const coupon = code.trim().toUpperCase() === cfg.couponCode.trim().toUpperCase() && code.trim() !== "";
+
+  let discount = 0;
+  for (const l of lines) {
+    const pct = (l.discountPct ?? cfg.discountPct) + (coupon ? cfg.couponPct : 0);
+    discount += l.price * l.qty * (pct / 100);
+  }
+  discount = Math.min(discount, subtotal);
+
+  let vat = 0;
+  for (const l of lines) {
+    const gross = l.price * l.qty;
+    const pct = (l.discountPct ?? cfg.discountPct) + (coupon ? cfg.couponPct : 0);
+    vat += gross * (1 - pct / 100) * ((l.vatRate ?? cfg.vatRate) / 100);
+  }
+
+  const extras = lines.reduce((s, l) => s + (l.shippingFee ?? 0), 0);
+  const base = subtotal - discount >= cfg.freeShippingOver && cfg.freeShippingOver > 0 ? 0 : cfg.shippingFee;
+  const shipping = lines.length ? base + extras : 0;
+
+  const taxable = subtotal - discount;
+  return {
+    subtotal,
+    discount,
+    taxable,
+    vat,
+    shipping,
+    total: Math.max(0, taxable + vat + shipping),
+  };
+}
