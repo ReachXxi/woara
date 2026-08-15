@@ -75,7 +75,7 @@ export const themePresets: ThemePreset[] = [
   },
 ];
 
-export const defaultTheme = themePresets[0].tokens;
+export const defaultTheme = themePresets[0]!.tokens;
 
 export const cssVarMap: Record<keyof ThemeTokens, string[]> = {
   background: ["--background", "--popover"],
@@ -97,15 +97,22 @@ export function themeToCss(tokens: ThemeTokens) {
 
 /* ---------- palette extraction from an uploaded screenshot ---------- */
 
-const hex = (r: number, g: number, b: number) =>
-  "#" + [r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0")).join("");
+type RGB = [number, number, number];
 
-const lum = (c: number[]) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
-const sat = (c: number[]) => {
-  const mx = Math.max(...c), mn = Math.min(...c);
+const hex = (c: RGB) =>
+  "#" + c.map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0")).join("");
+
+const lum = (c: RGB) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+const sat = (c: RGB) => {
+  const mx = Math.max(c[0], c[1], c[2]);
+  const mn = Math.min(c[0], c[1], c[2]);
   return mx === 0 ? 0 : (mx - mn) / mx;
 };
-const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
+const mix = (a: RGB, b: RGB, t: number): RGB => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
 
 export async function paletteFromImage(src: string): Promise<ThemeTokens> {
   const img = new Image();
@@ -122,40 +129,44 @@ export async function paletteFromImage(src: string): Promise<ThemeTokens> {
   ctx.drawImage(img, 0, 0, w, h);
   const { data } = ctx.getImageData(0, 0, w, h);
 
-  const buckets = new Map<string, { c: number[]; n: number }>();
+  const buckets = new Map<string, { c: RGB; n: number }>();
   for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] < 200) continue;
-    const c = [data[i], data[i + 1], data[i + 2]];
+    if ((data[i + 3] ?? 0) < 200) continue;
+    const c: RGB = [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0];
     const key = c.map((v) => Math.round(v / 24)).join("-");
-    const b = buckets.get(key) ?? { c: [0, 0, 0], n: 0 };
+    const b = buckets.get(key) ?? { c: [0, 0, 0] as RGB, n: 0 };
     b.c = [b.c[0] + c[0], b.c[1] + c[1], b.c[2] + c[2]];
     b.n++;
     buckets.set(key, b);
   }
   const list = [...buckets.values()]
-    .map((b) => ({ c: b.c.map((v) => v / b.n), n: b.n }))
+    .map((b) => ({ c: [b.c[0] / b.n, b.c[1] / b.n, b.c[2] / b.n] as RGB, n: b.n }))
     .sort((a, b) => b.n - a.n);
-  if (!list.length) return defaultTheme;
+  const first = list[0];
+  if (!first) return defaultTheme;
 
-  const base = list[0].c;
-  const accent =
-    list.slice(0, 14).filter((x) => sat(x.c) > 0.35 && lum(x.c) > 0.22 && lum(x.c) < 0.92).sort((a, b) => sat(b.c) - sat(a.c))[0]?.c ??
-    list.slice(1).sort((a, b) => sat(b.c) - sat(a.c))[0]?.c ??
-    [224, 178, 76];
+  const base = first.c;
+  const accent: RGB =
+    list
+      .slice(0, 14)
+      .filter((x) => sat(x.c) > 0.35 && lum(x.c) > 0.22 && lum(x.c) < 0.92)
+      .sort((a, b) => sat(b.c) - sat(a.c))[0]?.c ??
+    list.slice(1).sort((a, b) => sat(b.c) - sat(a.c))[0]?.c ?? [224, 178, 76];
 
   const dark = lum(base) < 0.5;
-  const white = [255, 255, 255];
-  const black = [10, 12, 16];
+  const white: RGB = [255, 255, 255];
+  const black: RGB = [10, 12, 16];
+  const tint = dark ? white : black;
 
   return {
-    background: hex(...(base as [number, number, number])),
-    foreground: hex(...(mix(base, dark ? white : black, 0.92) as [number, number, number])),
-    card: hex(...(mix(base, dark ? white : black, 0.07) as [number, number, number])),
-    secondary: hex(...(mix(base, dark ? white : black, 0.12) as [number, number, number])),
-    muted: hex(...(mix(base, dark ? white : black, 0.12) as [number, number, number])),
-    mutedForeground: hex(...(mix(base, dark ? white : black, 0.6) as [number, number, number])),
-    accent: hex(...(accent as [number, number, number])),
-    accentForeground: hex(...((lum(accent) > 0.6 ? black : white) as [number, number, number])),
-    border: hex(...(mix(base, dark ? white : black, 0.2) as [number, number, number])),
+    background: hex(base),
+    foreground: hex(mix(base, tint, 0.92)),
+    card: hex(mix(base, tint, 0.07)),
+    secondary: hex(mix(base, tint, 0.12)),
+    muted: hex(mix(base, tint, 0.12)),
+    mutedForeground: hex(mix(base, tint, 0.6)),
+    accent: hex(accent),
+    accentForeground: hex(lum(accent) > 0.6 ? black : white),
+    border: hex(mix(base, tint, 0.2)),
   };
 }

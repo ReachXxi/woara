@@ -14,7 +14,8 @@ export const fetchSiteColors = createServerFn({ method: "POST" })
     let text = await res.text();
 
     const cssLinks = [...text.matchAll(/<link[^>]+href=["']([^"']+\.css[^"']*)["']/gi)]
-      .map((m) => m[1])
+      .map((m) => m[1] ?? "")
+      .filter(Boolean)
       .slice(0, 3);
     for (const href of cssLinks) {
       try {
@@ -30,14 +31,14 @@ export const fetchSiteColors = createServerFn({ method: "POST" })
     const add = (c: string) => counts.set(c, (counts.get(c) ?? 0) + 1);
 
     for (const m of text.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)) {
-      let h = m[1].toLowerCase();
+      let h = (m[1] ?? "").toLowerCase();
       if (h.length === 3) h = h.split("").map((c) => c + c).join("");
       add("#" + h);
     }
     for (const m of text.matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/gi)) {
       const h =
         "#" +
-        [m[1], m[2], m[3]]
+        [m[1] ?? "0", m[2] ?? "0", m[3] ?? "0"]
           .map((n) => Math.min(255, Number(n)).toString(16).padStart(2, "0"))
           .join("");
       add(h);
