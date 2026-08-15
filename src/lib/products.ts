@@ -10,8 +10,13 @@ export type Product = {
   price: number;
   category: string;
   image: string;
+  images: string[];
+  video: string;
   description: string;
   inStock: boolean;
+  vatRate?: number;
+  shippingFee?: number;
+  discountPct?: number;
 };
 
 const KEY = "wo-ara-products-v1";
@@ -23,6 +28,8 @@ export const seedProducts: Product[] = [
     price: 120,
     category: "Palazzo",
     image: p1.url,
+    images: [p1.url, p3.url],
+    video: "",
     description:
       "Wide-leg palazzo trousers in a hand-printed charcoal brushstroke adire. Drawstring waist, deep pockets, unlined for breathability.",
     inStock: true,
@@ -33,6 +40,8 @@ export const seedProducts: Product[] = [
     price: 135,
     category: "Palazzo",
     image: p2.url,
+    images: [p2.url, p4.url],
+    video: "",
     description:
       "Purple and gold tie-dye marbling on soft cotton. Elasticated waist with a flowing wide leg that moves with you.",
     inStock: true,
@@ -43,6 +52,8 @@ export const seedProducts: Product[] = [
     price: 180,
     category: "Limited",
     image: p3.url,
+    images: [p3.url, p1.url],
+    video: "",
     description:
       "A one-of-one patchwork of vintage adire panels — emerald, indigo and ochre stitched into a single statement piece.",
     inStock: true,
@@ -53,6 +64,8 @@ export const seedProducts: Product[] = [
     price: 145,
     category: "Ankara",
     image: p4.url,
+    images: [p4.url, p2.url],
+    video: "",
     description:
       "Bold teal and citrine feather-print ankara, cut full through the leg with a relaxed high waist.",
     inStock: true,
@@ -126,6 +139,40 @@ export function resetProducts() {
   products = seedProducts;
   emit();
 }
+
+export function importProducts(list: Product[], mode: "merge" | "replace") {
+  if (mode === "replace") products = list;
+  else {
+    const next = [...products];
+    for (const p of list) {
+      const i = next.findIndex((x) => x.id === p.id);
+      if (i === -1) next.push(p);
+      else next[i] = p;
+    }
+    products = next;
+  }
+  emit();
+}
+
+export const productCsvHeader = [
+  "id",
+  "name",
+  "price",
+  "category",
+  "image",
+  "images",
+  "video",
+  "description",
+  "inStock",
+  "vatRate",
+  "shippingFee",
+  "discountPct",
+];
+
+export const sampleProductCsv = [
+  productCsvHeader.join(","),
+  'p-sample,"Indigo Wave Palazzo",130,Palazzo,https://example.com/front.jpg,"https://example.com/2.jpg|https://example.com/3.jpg",https://youtu.be/xxxx,"Wide-leg indigo adire palazzo.",true,7.5,0,0',
+].join("\n");
 
 export const formatPrice = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
