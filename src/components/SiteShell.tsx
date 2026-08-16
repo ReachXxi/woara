@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { AdBanner } from "@/components/AdBanner";
 import { cartCount, useCart } from "@/lib/cart";
 import { useContent } from "@/lib/content";
+import { ThemeStyle } from "@/components/ThemeProvider";
 
 const nav = [
   { to: "/", label: "Shop" },
@@ -15,10 +16,18 @@ const nav = [
 ] as const;
 
 function Wordmark({ className = "" }: { className?: string }) {
+  const logo = useContent().logo;
+  if (logo.mode === "image" && logo.image) {
+    return (
+      <Link to="/" className={`inline-block ${className}`}>
+        <img src={logo.image} alt="Wọ Àrá" className="h-9 w-auto max-w-[150px] object-contain" />
+      </Link>
+    );
+  }
   return (
     <Link to="/" className={`wordmark inline-flex items-baseline gap-2 text-foreground ${className}`}>
-      <span className="text-lg sm:text-xl">WỌ</span>
-      <span className="text-lg sm:text-xl gold-text">ÀRÁ</span>
+      <span className="text-lg sm:text-xl">{logo.primary}</span>
+      <span className="text-lg sm:text-xl gold-text">{logo.secondary}</span>
     </Link>
   );
 }
@@ -30,6 +39,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background lg:pr-[264px]">
+      <ThemeStyle />
       {/* Mobile bar */}
       <header className="sticky top-0 z-40 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-border bg-background/90 px-5 py-4 backdrop-blur lg:hidden">
         <Wordmark />
