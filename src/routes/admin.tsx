@@ -1,11 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Lock, LogOut, RotateCcw } from "lucide-react";
+import { Plus, Trash2, Lock, LogOut, RotateCcw, Download, Upload } from "lucide-react";
 import { SiteShell } from "@/components/SiteShell";
 import { ImageField } from "@/components/ImageField";
+import { ImagesField } from "@/components/ImagesField";
+import { Btn, Field, Panel, Toggle } from "@/components/admin/ui";
+import { OrdersTab } from "@/components/admin/OrdersTab";
+import { ReportsTab } from "@/components/admin/ReportsTab";
+import { ThemeTab } from "@/components/admin/ThemeTab";
+import { download, parseCsv, toCsv } from "@/lib/csv";
+import { useOrders } from "@/lib/orders";
 import {
+  importProducts,
+  productCsvHeader,
   removeProduct,
   resetProducts,
+  sampleProductCsv,
   upsertProduct,
   useProducts,
   type Product,
@@ -29,87 +39,10 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const TABS = ["Dashboard", "Products", "Landing Page", "Ads", "Settings"] as const;
+const TABS = ["Dashboard", "Orders", "Reports", "Products", "Landing Page", "Ads", "Theme & Logo", "Settings"] as const;
 type Tab = (typeof TABS)[number];
 
 const AUTH_KEY = "wo-ara-admin-auth";
-
-/* ---------- small form primitives ---------- */
-
-function Field({
-  label,
-  value,
-  onChange,
-  textarea,
-  type = "text",
-}: {
-  label: string;
-  value: string | number;
-  onChange: (v: string) => void;
-  textarea?: boolean;
-  type?: string;
-}) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="wordmark text-[10px] text-muted-foreground">{label}</span>
-      {textarea ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={4}
-          className="w-full rounded-sm border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
-        />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-sm border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
-        />
-      )}
-    </label>
-  );
-}
-
-function Panel({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <section className="rounded-sm border border-border bg-card p-5">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border pb-3">
-        <h2 className="truncate text-lg">{title}</h2>
-        {action}
-      </div>
-      <div className="mt-5 space-y-5">{children}</div>
-    </section>
-  );
-}
-
-function Btn({
-  children,
-  onClick,
-  tone = "ghost",
-  type = "button",
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  tone?: "gold" | "ghost" | "danger";
-  type?: "button" | "submit";
-}) {
-  const cls =
-    tone === "gold"
-      ? "bg-accent text-accent-foreground"
-      : tone === "danger"
-        ? "border border-destructive/50 text-destructive"
-        : "border border-border text-muted-foreground hover:border-accent hover:text-accent";
-  return (
-    <button
-      type={type}
-      onClick={onClick}
-      className={`inline-flex items-center gap-2 rounded-sm px-4 py-2 wordmark text-[10px] transition-transform hover:-translate-y-0.5 ${cls}`}
-    >
-      {children}
-    </button>
-  );
-}
 
 /* ---------- login ---------- */
 
@@ -229,8 +162,13 @@ const blank = (): Product => ({
   price: 0,
   category: "Palazzo",
   image: "",
+  images: [],
+  video: "",
   description: "",
   inStock: true,
+  vatRate: undefined,
+  shippingFee: undefined,
+  discountPct: undefined,
 });
 
 function ProductsTab() {
@@ -278,7 +216,34 @@ function ProductsTab() {
                 In stock
               </label>
             </div>
-            <ImageField value={draft.image} onChange={(v) => setDraft({ ...draft, image: v })} label="Product image" />
+            <ImageField value={draft.image} onChange={(v) => setDraft({ ...draft, image: v })} label="Main product image" />
+            <ImagesField
+              values={draft.images}
+              onChange={(v) => setDraft({ ...draft, images: v })}
+              label="Additional images (gallery on the product page)"
+            />
+            <Field
+              label="Preview video URL (YouTube, Vimeo or .mp4)"
+              value={draft.video}
+              onChange={(v) => setDraft({ ...draft, video: v })}
+            />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field
+                label="VAT % (blank = store default)"
+                value={draft.vatRate ?? ""}
+                onChange={(v) => setDraft({ ...draft, vatRate: v === "" ? undefined : Number(v) || 0 })}
+              />
+              <Field
+                label="Extra shipping fee ($)"
+                value={draft.shippingFee ?? ""}
+                onChange={(v) => setDraft({ ...draft, shippingFee: v === "" ? undefined : Number(v) || 0 })}
+              />
+              <Field
+                label="Discount % on this piece"
+                value={draft.discountPct ?? ""}
+                onChange={(v) => setDraft({ ...draft, discountPct: v === "" ? undefined : Number(v) || 0 })}
+              />
+            </div>
             <Field
               label="Description"
               textarea
@@ -316,10 +281,106 @@ function ProductsTab() {
         )}
       </Panel>
 
+      <ProductCsvPanel />
+
       <Btn onClick={() => resetProducts()}>
         <RotateCcw className="h-3 w-3" /> Restore default pieces
       </Btn>
     </div>
+  );
+}
+
+function ProductCsvPanel() {
+  const products = useProducts();
+  const [msg, setMsg] = useState("");
+  const [mode, setMode] = useState<"merge" | "replace">("merge");
+
+  function exportCsv() {
+    const rows = [
+      productCsvHeader,
+      ...products.map((p) => [
+        p.id,
+        p.name,
+        p.price,
+        p.category,
+        p.image,
+        p.images.join("|"),
+        p.video,
+        p.description,
+        String(p.inStock),
+        p.vatRate ?? "",
+        p.shippingFee ?? "",
+        p.discountPct ?? "",
+      ]),
+    ];
+    download("wo-ara-products.csv", toCsv(rows));
+  }
+
+  function importCsv(file?: File | null) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const rows = parseCsv(String(reader.result));
+        const head = (rows[0] ?? []).map((h) => h.trim().toLowerCase());
+        const idx = (k: string) => head.indexOf(k);
+        const num = (v?: string) => (v && v.trim() !== "" ? Number(v) : undefined);
+        const list: Product[] = rows.slice(1).map((r) => ({
+          id: r[idx("id")]?.trim() || uid(),
+          name: r[idx("name")] ?? "Untitled",
+          price: Number(r[idx("price")] ?? 0) || 0,
+          category: r[idx("category")] ?? "Palazzo",
+          image: r[idx("image")] ?? "",
+          images: (r[idx("images")] ?? "").split("|").map((x) => x.trim()).filter(Boolean),
+          video: r[idx("video")] ?? "",
+          description: r[idx("description")] ?? "",
+          inStock: (r[idx("instock")] ?? "true").trim().toLowerCase() !== "false",
+          vatRate: num(r[idx("vatrate")]),
+          shippingFee: num(r[idx("shippingfee")]),
+          discountPct: num(r[idx("discountpct")]),
+        }));
+        if (!list.length) throw new Error("empty");
+        importProducts(list, mode);
+        setMsg(`Imported ${list.length} product${list.length === 1 ? "" : "s"}.`);
+      } catch {
+        setMsg("Could not read that CSV — check it against the sample.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  return (
+    <Panel title="Import / export products">
+      <div className="flex flex-wrap gap-2">
+        {(["merge", "replace"] as const).map((m) => (
+          <button
+            key={m}
+            onClick={() => setMode(m)}
+            className={`rounded-sm px-3 py-1.5 wordmark text-[10px] ${
+              mode === m ? "bg-accent text-accent-foreground" : "border border-border text-muted-foreground"
+            }`}
+          >
+            {m === "merge" ? "Merge by id" : "Replace all"}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm bg-accent px-4 py-2 wordmark text-[10px] text-accent-foreground">
+          <Upload className="h-3 w-3" /> Import CSV
+          <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => importCsv(e.target.files?.[0])} />
+        </label>
+        <Btn onClick={exportCsv}>
+          <Download className="h-3 w-3" /> Export products
+        </Btn>
+        <Btn onClick={() => download("wo-ara-products-sample.csv", sampleProductCsv)}>
+          <Download className="h-3 w-3" /> Sample CSV
+        </Btn>
+      </div>
+      {msg && <p className="text-xs text-accent">{msg}</p>}
+      <p className="text-xs text-muted-foreground">
+        Columns: {productCsvHeader.join(", ")}. Separate extra images with a pipe (|).
+      </p>
+    </Panel>
   );
 }
 
@@ -479,7 +540,7 @@ function LandingTab() {
         action={
           <Btn
             tone="gold"
-            onClick={() => updateContent((x) => ((x.gallery.items = [...x.gallery.items, { id: uid(), image: "", caption: "New image" }]), x))}
+            onClick={() => updateContent((x) => ((x.gallery.items = [...x.gallery.items, { id: uid(), image: "", caption: "New image", description: "" }]), x))}
           >
             <Plus className="h-3 w-3" /> Add image
           </Btn>
@@ -745,8 +806,11 @@ function Admin() {
           ))}
         </div>
 
-        <div className="mt-8 max-w-4xl">
+        <div className="mt-8 max-w-5xl">
           {tab === "Dashboard" && <Dashboard />}
+          {tab === "Orders" && <OrdersTab />}
+          {tab === "Reports" && <ReportsTab />}
+          {tab === "Theme & Logo" && <ThemeTab />}
           {tab === "Products" && <ProductsTab />}
           {tab === "Landing Page" && <LandingTab />}
           {tab === "Ads" && <AdsTab />}
