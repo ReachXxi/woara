@@ -6,9 +6,9 @@ export type CartLine = {
   price: number;
   image: string;
   qty: number;
-  vatRate?: number;
-  shippingFee?: number;
-  discountPct?: number;
+  vatRate?: number | undefined;
+  shippingFee?: number | undefined;
+  discountPct?: number | undefined;
 };
 
 export const cartStore = createStore<CartLine[]>("wo-ara-cart-v1", []);

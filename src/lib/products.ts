@@ -14,9 +14,9 @@ export type Product = {
   video: string;
   description: string;
   inStock: boolean;
-  vatRate?: number;
-  shippingFee?: number;
-  discountPct?: number;
+  vatRate?: number | undefined;
+  shippingFee?: number | undefined;
+  discountPct?: number | undefined;
 };
 
 const KEY = "wo-ara-products-v1";
