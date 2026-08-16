@@ -9,7 +9,6 @@ import { OrdersTab } from "@/components/admin/OrdersTab";
 import { ReportsTab } from "@/components/admin/ReportsTab";
 import { ThemeTab } from "@/components/admin/ThemeTab";
 import { download, parseCsv, toCsv } from "@/lib/csv";
-import { useOrders } from "@/lib/orders";
 import {
   importProducts,
   productCsvHeader,
@@ -546,6 +545,29 @@ function LandingTab() {
           </Btn>
         }
       >
+        <div className="space-y-4 rounded-sm border border-accent/30 p-4">
+          <p className="wordmark text-[10px] text-accent">Gallery hero video</p>
+          <Field
+            label="Video URL (mp4, YouTube or Vimeo)"
+            value={c.gallery.hero.video}
+            onChange={(v) => updateContent((x) => ((x.gallery.hero.video = v), x))}
+          />
+          <ImageField
+            label="Poster / fallback image"
+            value={c.gallery.hero.poster}
+            onChange={(v) => updateContent((x) => ((x.gallery.hero.poster = v), x))}
+          />
+          <Field
+            label="Hero title"
+            value={c.gallery.hero.title}
+            onChange={(v) => updateContent((x) => ((x.gallery.hero.title = v), x))}
+          />
+          <Field
+            label="Hero subtitle"
+            value={c.gallery.hero.subtitle}
+            onChange={(v) => updateContent((x) => ((x.gallery.hero.subtitle = v), x))}
+          />
+        </div>
         <Field label="Title" value={c.gallery.title} onChange={(v) => updateContent((x) => ((x.gallery.title = v), x))} />
         <Field
           label="Blurb"
@@ -585,6 +607,18 @@ function LandingTab() {
                 <Trash2 className="h-3 w-3" />
               </Btn>
             </div>
+            <Field
+              label="Hover description"
+              textarea
+              value={g.description}
+              onChange={(v) =>
+                updateContent((x) => {
+                  const t = x.gallery.items.find((y) => y.id === g.id);
+                  if (t) t.description = v;
+                  return x;
+                })
+              }
+            />
           </div>
         ))}
       </Panel>
@@ -724,6 +758,51 @@ function AdsTab() {
   );
 }
 
+function CheckoutPanel() {
+  const c = useContent().checkout;
+  return (
+    <Panel title="Checkout charges">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="VAT %"
+          type="number"
+          value={c.vatRate}
+          onChange={(v) => updateContent((x) => ((x.checkout.vatRate = Number(v) || 0), x))}
+        />
+        <Field
+          label="Flat shipping fee ($)"
+          type="number"
+          value={c.shippingFee}
+          onChange={(v) => updateContent((x) => ((x.checkout.shippingFee = Number(v) || 0), x))}
+        />
+        <Field
+          label="Free shipping over ($, 0 = never)"
+          type="number"
+          value={c.freeShippingOver}
+          onChange={(v) => updateContent((x) => ((x.checkout.freeShippingOver = Number(v) || 0), x))}
+        />
+        <Field
+          label="Store-wide discount %"
+          type="number"
+          value={c.discountPct}
+          onChange={(v) => updateContent((x) => ((x.checkout.discountPct = Number(v) || 0), x))}
+        />
+        <Field
+          label="Coupon code"
+          value={c.couponCode}
+          onChange={(v) => updateContent((x) => ((x.checkout.couponCode = v), x))}
+        />
+        <Field
+          label="Coupon discount %"
+          type="number"
+          value={c.couponPct}
+          onChange={(v) => updateContent((x) => ((x.checkout.couponPct = Number(v) || 0), x))}
+        />
+      </div>
+    </Panel>
+  );
+}
+
 function SettingsTab() {
   const s = useContent().settings;
   return (
@@ -753,6 +832,7 @@ function SettingsTab() {
           onChange={(v) => updateContent((x) => ((x.settings.adminPassword = v), x))}
         />
       </Panel>
+      <CheckoutPanel />
       <Btn tone="danger" onClick={() => contentStore.set(structuredClone(defaultContent))}>
         <RotateCcw className="h-3 w-3" /> Reset all landing page content
       </Btn>
