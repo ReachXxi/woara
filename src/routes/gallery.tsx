@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteShell } from "@/components/SiteShell";
 import { useContent } from "@/lib/content";
 import { usePageView } from "@/lib/analytics";
+import { resolveVideo } from "@/lib/video";
 
 export const Route = createFileRoute("/gallery")({
   head: () => ({
@@ -17,26 +18,18 @@ export const Route = createFileRoute("/gallery")({
   component: Gallery,
 });
 
-function embed(url: string) {
-  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&controls=0&playlist=${yt[1]}`;
-  const vm = url.match(/vimeo\.com\/(\d+)/);
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1&muted=1&loop=1&background=1`;
-  return "";
-}
-
 function Gallery() {
   const gallery = useContent().gallery;
   usePageView("/gallery");
-  const iframe = embed(gallery.hero.video);
+  const hero = resolveVideo(gallery.hero.video, { autoplay: true, muted: true, loop: true });
 
   return (
     <SiteShell>
       <section className="relative isolate h-[68vh] min-h-[420px] w-full overflow-hidden">
         <div className="absolute inset-0 -z-10">
-          {gallery.hero.video && !iframe ? (
+          {hero.kind === "file" ? (
             <video
-              src={gallery.hero.video}
+              src={hero.src}
               poster={gallery.hero.poster}
               autoPlay
               muted
@@ -44,9 +37,9 @@ function Gallery() {
               playsInline
               className="h-full w-full object-cover"
             />
-          ) : iframe ? (
+          ) : hero.kind === "iframe" ? (
             <iframe
-              src={iframe}
+              src={hero.src}
               title={gallery.hero.title}
               allow="autoplay; loop; muted"
               className="pointer-events-none h-full w-full scale-150 object-cover"
