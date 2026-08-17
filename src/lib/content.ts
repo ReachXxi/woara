@@ -131,7 +131,7 @@ export const defaultContent: SiteContent = {
       { id: "g4", image: p4.url, caption: "Teal feather ankara", description: "Feather-print ankara cut full through the leg." },
     ],
     hero: {
-      video: "https://cdn.coverr.co/videos/coverr-a-woman-in-a-yellow-dress-2633/1080p.mp4",
+      video: "",
       poster: p3.url,
       title: "Welcome to Wọ Àrá",
       subtitle: "Cloth in motion — the studio, the street, the people who wear it.",
