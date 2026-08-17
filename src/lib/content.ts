@@ -178,7 +178,19 @@ export const defaultContent: SiteContent = {
 };
 
 export const contentStore = createStore<SiteContent>("wo-ara-content-v1", defaultContent);
-export const useContent = () => contentStore.use();
+
+type Dict = Record<string, unknown>;
+const isPlain = (v: unknown): v is Dict => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** Fills in any keys added after a visitor's copy was saved locally. */
+function withDefaults<T>(base: T, saved: unknown): T {
+  if (!isPlain(base) || !isPlain(saved)) return (saved === undefined ? base : (saved as T));
+  const out: Dict = { ...base };
+  for (const [k, v] of Object.entries(saved)) out[k] = withDefaults((base as Dict)[k], v);
+  return out as T;
+}
+
+export const useContent = () => withDefaults(defaultContent, contentStore.use());
 
 export function updateContent(patch: (c: SiteContent) => SiteContent) {
   contentStore.set((c) => patch(structuredClone(c)));

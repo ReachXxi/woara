@@ -70,7 +70,7 @@ function Shop() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setPreview({ url: p.video, title: p.name });
+                    setPreview({ url: p.video ?? "", title: p.name });
                   }}
                   className="absolute inset-x-3 bottom-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-sm border border-accent/40 bg-background/80 p-3 text-left opacity-0 backdrop-blur transition-all duration-500 group-hover:opacity-100 focus:opacity-100"
                 >
