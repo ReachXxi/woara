@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+import { resolveVideo } from "@/lib/video";
 
 export function Modal({
   open,
@@ -48,35 +49,43 @@ export function Modal({
   );
 }
 
-function embedUrl(url: string) {
-  const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
-  if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1&rel=0`;
-  const vm = url.match(/vimeo\.com\/(\d+)/);
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1`;
-  return "";
-}
-
 export function VideoModal({ open, onClose, url, title }: { open: boolean; onClose: () => void; url: string; title: string }) {
-  const embed = embedUrl(url);
+  const video = resolveVideo(url, { autoplay: true });
+
   return (
     <Modal open={open} onClose={onClose} wide label={title}>
       <p className="wordmark text-[10px] text-accent">Preview</p>
       <h3 className="mt-2 truncate text-xl">{title}</h3>
-      <div className="mt-4 aspect-video w-full overflow-hidden rounded-sm bg-secondary">
-        {embed ? (
+      <div
+        className={`mx-auto mt-4 w-full overflow-hidden rounded-sm bg-secondary ${
+          video.portrait ? "aspect-[9/16] max-h-[70vh] max-w-sm" : "aspect-video"
+        }`}
+      >
+        {video.kind === "iframe" ? (
           <iframe
-            src={embed}
+            src={video.src}
             title={title}
-            allow="autoplay; fullscreen; picture-in-picture"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
+            referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
-            className="h-full w-full"
+            className="h-full w-full border-0"
           />
-        ) : url ? (
-          <video src={url} controls autoPlay playsInline className="h-full w-full object-cover" />
+        ) : video.kind === "file" ? (
+          <video src={video.src} controls autoPlay playsInline className="h-full w-full object-contain" />
         ) : (
           <div className="grid h-full place-items-center text-xs text-muted-foreground">No video added yet.</div>
         )}
       </div>
+      {video.kind !== "none" && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-3 inline-block hairline-link wordmark text-[10px] text-muted-foreground hover:text-accent"
+        >
+          Open original
+        </a>
+      )}
     </Modal>
   );
 }

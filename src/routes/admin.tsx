@@ -222,7 +222,7 @@ function ProductsTab() {
               label="Additional images (gallery on the product page)"
             />
             <Field
-              label="Preview video URL (YouTube, Vimeo or .mp4)"
+              label="Preview video URL (YouTube, Instagram, TikTok, X, Facebook, Vimeo or .mp4)"
               value={draft.video}
               onChange={(v) => setDraft({ ...draft, video: v })}
             />
@@ -548,7 +548,7 @@ function LandingTab() {
         <div className="space-y-4 rounded-sm border border-accent/30 p-4">
           <p className="wordmark text-[10px] text-accent">Gallery hero video</p>
           <Field
-            label="Video URL (mp4, YouTube or Vimeo)"
+            label="Video URL (mp4, YouTube, Instagram, TikTok, X, Vimeo…)"
             value={c.gallery.hero.video}
             onChange={(v) => updateContent((x) => ((x.gallery.hero.video = v), x))}
           />
