@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { PlayCircle } from "lucide-react";
 import { SiteShell } from "@/components/SiteShell";
+import { VideoModal } from "@/components/Modal";
 import { HeroSlider } from "@/components/HeroSlider";
 import { formatPrice, useProducts } from "@/lib/products";
 import { useContent } from "@/lib/content";
@@ -29,6 +32,7 @@ export const Route = createFileRoute("/")({
 function Shop() {
   const products = useProducts();
   const content = useContent();
+  const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
   usePageView("/");
 
   return (
@@ -62,6 +66,20 @@ function Shop() {
                   loading="lazy"
                   className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
                 />
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setPreview({ url: p.video ?? "", title: p.name });
+                  }}
+                  className="absolute inset-x-3 bottom-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-sm border border-accent/40 bg-background/80 p-3 text-left opacity-0 backdrop-blur transition-all duration-500 group-hover:opacity-100 focus:opacity-100"
+                >
+                  <PlayCircle className="h-5 w-5 shrink-0 text-accent" />
+                  <span className="min-w-0">
+                    <span className="block wordmark text-[9px] text-accent">Preview dress</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">Watch it move</span>
+                  </span>
+                </button>
                 {!p.inStock && (
                   <span className="absolute left-4 top-4 wordmark rounded-sm bg-primary px-3 py-1 text-[10px] text-primary-foreground">
                     Sold
@@ -110,6 +128,13 @@ function Shop() {
           </div>
         </div>
       </section>
+
+      <VideoModal
+        open={preview !== null}
+        onClose={() => setPreview(null)}
+        url={preview?.url ?? ""}
+        title={preview?.title ?? "Preview"}
+      />
     </SiteShell>
   );
 }

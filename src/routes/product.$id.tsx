@@ -153,7 +153,7 @@ function ProductPage() {
         </div>
       </div>
 
-      <VideoModal open={video} onClose={() => setVideo(false)} url={product.video} title={product.name} />
+      <VideoModal open={video} onClose={() => setVideo(false)} url={product.video ?? ""} title={product.name} />
 
       <Modal open={added} onClose={() => setAdded(false)} label="Added to cart">
         <p className="wordmark text-[10px] text-accent">Added to cart</p>

@@ -88,7 +88,12 @@ function hydrate() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Product[];
-      if (Array.isArray(parsed) && parsed.length) products = parsed;
+      if (Array.isArray(parsed) && parsed.length)
+        products = parsed.map((p) => ({
+          ...p,
+          images: Array.isArray(p.images) ? p.images : [],
+          video: typeof p.video === "string" ? p.video : "",
+        }));
     }
   } catch {
     /* ignore */
