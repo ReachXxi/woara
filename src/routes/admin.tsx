@@ -16,10 +16,12 @@ import {
   resetProducts,
   sampleProductCsv,
   upsertProduct,
+  useAdminProducts,
   useProducts,
   type Product,
 } from "@/lib/products";
-import { contentStore, defaultContent, uid, updateContent, useContent } from "@/lib/content";
+import { defaultContent, uid, updateContent, useAdminContent, useContent } from "@/lib/content";
+import { SaveBar } from "@/components/admin/SaveBar";
 import { analyticsStore, sum, useAnalytics } from "@/lib/analytics";
 import { usd } from "@/lib/cart";
 
@@ -171,7 +173,7 @@ const blank = (): Product => ({
 });
 
 function ProductsTab() {
-  const products = useProducts();
+  const products = useAdminProducts();
   const [draft, setDraft] = useState<Product | null>(null);
 
   return (
@@ -384,7 +386,7 @@ function ProductCsvPanel() {
 }
 
 function LandingTab() {
-  const c = useContent();
+  const c = useAdminContent();
 
   return (
     <div className="space-y-6">
@@ -647,7 +649,7 @@ function LandingTab() {
 }
 
 function AdsTab() {
-  const ads = useContent().ads;
+  const ads = useAdminContent().ads;
   return (
     <Panel
       title="Ad banners"
@@ -759,7 +761,7 @@ function AdsTab() {
 }
 
 function CheckoutPanel() {
-  const c = useContent().checkout;
+  const c = useAdminContent().checkout;
   return (
     <Panel title="Checkout charges">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -804,7 +806,7 @@ function CheckoutPanel() {
 }
 
 function SettingsTab() {
-  const s = useContent().settings;
+  const s = useAdminContent().settings;
   return (
     <div className="space-y-6">
       <Panel title="Store settings">
@@ -833,7 +835,7 @@ function SettingsTab() {
         />
       </Panel>
       <CheckoutPanel />
-      <Btn tone="danger" onClick={() => contentStore.set(structuredClone(defaultContent))}>
+      <Btn tone="danger" onClick={() => updateContent(() => structuredClone(defaultContent))}>
         <RotateCcw className="h-3 w-3" /> Reset all landing page content
       </Btn>
     </div>
@@ -895,6 +897,10 @@ function Admin() {
           {tab === "Landing Page" && <LandingTab />}
           {tab === "Ads" && <AdsTab />}
           {tab === "Settings" && <SettingsTab />}
+        </div>
+
+        <div className="max-w-5xl">
+          <SaveBar />
         </div>
       </section>
     </SiteShell>
