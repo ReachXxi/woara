@@ -292,7 +292,7 @@ function ProductsTab() {
 }
 
 function ProductCsvPanel() {
-  const products = useProducts();
+  const products = useAdminProducts();
   const [msg, setMsg] = useState("");
   const [mode, setMode] = useState<"merge" | "replace">("merge");
 
