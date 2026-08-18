@@ -899,9 +899,8 @@ function Admin() {
           {tab === "Settings" && <SettingsTab />}
         </div>
 
-        <div className="max-w-5xl">
-          <SaveBar />
-        </div>
+        <div className="h-28" aria-hidden />
+        <SaveBar />
       </section>
     </SiteShell>
   );
