@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Wand2, Globe, Image as ImageIcon } from "lucide-react";
 import { Btn, Field, Panel } from "@/components/admin/ui";
 import { ImageField } from "@/components/ImageField";
-import { updateContent, useContent } from "@/lib/content";
+import { updateContent, useAdminContent } from "@/lib/content";
 import { paletteFromImage, themePresets, type ThemeTokens } from "@/lib/theme";
 import { fetchSiteColors } from "@/lib/theme.functions";
 
@@ -27,7 +27,7 @@ function setTokens(tokens: ThemeTokens, preset: string) {
 }
 
 export function ThemeTab() {
-  const { theme, logo } = useContent();
+  const { theme, logo } = useAdminContent();
   const [url, setUrl] = useState("");
   const [shot, setShot] = useState("");
   const [busy, setBusy] = useState("");

@@ -20,6 +20,7 @@ export type Product = {
 };
 
 const KEY = "wo-ara-products-v1";
+const DRAFT_KEY = "wo-ara-products-draft-v1";
 
 export const seedProducts: Product[] = [
   {
@@ -73,13 +74,27 @@ export const seedProducts: Product[] = [
 ];
 
 let products: Product[] = seedProducts;
+/** Unsaved admin edits — `null` means the shop and the admin agree. */
+let draft: Product[] | null = null;
 const listeners = new Set<() => void>();
 
+const normalize = (list: Product[]) =>
+  list.map((p) => ({
+    ...p,
+    images: Array.isArray(p.images) ? p.images : [],
+    video: typeof p.video === "string" ? p.video : "",
+  }));
+
+function persist() {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(KEY, JSON.stringify(products));
+  if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+  else localStorage.removeItem(DRAFT_KEY);
+}
+
 function emit() {
+  persist();
   listeners.forEach((l) => l());
-  if (typeof window !== "undefined") {
-    localStorage.setItem(KEY, JSON.stringify(products));
-  }
 }
 
 function hydrate() {
@@ -88,13 +103,11 @@ function hydrate() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Product[];
-      if (Array.isArray(parsed) && parsed.length)
-        products = parsed.map((p) => ({
-          ...p,
-          images: Array.isArray(p.images) ? p.images : [],
-          video: typeof p.video === "string" ? p.video : "",
-        }));
+      if (Array.isArray(parsed) && parsed.length) products = normalize(parsed);
     }
+    const rawDraft = localStorage.getItem(DRAFT_KEY);
+    const parsedDraft = rawDraft ? (JSON.parse(rawDraft) as Product[]) : null;
+    draft = Array.isArray(parsedDraft) ? normalize(parsedDraft) : null;
   } catch {
     /* ignore */
   }
@@ -109,7 +122,7 @@ function subscribe(cb: () => void) {
   }
   listeners.add(cb);
   const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
+    if (e.key === KEY || e.key === DRAFT_KEY) {
       hydrate();
       listeners.forEach((l) => l());
     }
@@ -121,6 +134,7 @@ function subscribe(cb: () => void) {
   };
 }
 
+/** What shoppers see — only changes when the admin saves. */
 export function useProducts() {
   return useSyncExternalStore(
     subscribe,
@@ -129,33 +143,65 @@ export function useProducts() {
   );
 }
 
+/** What the admin edits: pending changes if any, otherwise the live list. */
+export function useAdminProducts() {
+  return useSyncExternalStore(
+    subscribe,
+    () => draft ?? products,
+    () => seedProducts,
+  );
+}
+
+export function useHasProductDraft() {
+  return useSyncExternalStore(
+    subscribe,
+    () => draft !== null,
+    () => false,
+  );
+}
+
+const editable = () => draft ?? products;
+
 export function upsertProduct(product: Product) {
-  const i = products.findIndex((p) => p.id === product.id);
-  products = i === -1 ? [...products, product] : products.map((p) => (p.id === product.id ? product : p));
+  const list = editable();
+  const i = list.findIndex((p) => p.id === product.id);
+  draft = i === -1 ? [...list, product] : list.map((p) => (p.id === product.id ? product : p));
   emit();
 }
 
 export function removeProduct(id: string) {
-  products = products.filter((p) => p.id !== id);
+  draft = editable().filter((p) => p.id !== id);
   emit();
 }
 
 export function resetProducts() {
-  products = seedProducts;
+  draft = seedProducts;
   emit();
 }
 
 export function importProducts(list: Product[], mode: "merge" | "replace") {
-  if (mode === "replace") products = list;
+  if (mode === "replace") draft = normalize(list);
   else {
-    const next = [...products];
-    for (const p of list) {
+    const next = [...editable()];
+    for (const p of normalize(list)) {
       const i = next.findIndex((x) => x.id === p.id);
       if (i === -1) next.push(p);
       else next[i] = p;
     }
-    products = next;
+    draft = next;
   }
+  emit();
+}
+
+/** Push pending product edits live. */
+export function publishProductDraft() {
+  if (draft) products = draft;
+  draft = null;
+  emit();
+}
+
+export function discardProductDraft() {
+  draft = null;
   emit();
 }
 

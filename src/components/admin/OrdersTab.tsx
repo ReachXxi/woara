@@ -4,7 +4,7 @@ import { Btn, Panel, Toggle } from "@/components/admin/ui";
 import { ImageField } from "@/components/ImageField";
 import { approveOrder, orderDate, removeOrder, updateOrder, useOrders, type Order } from "@/lib/orders";
 import { ngn, usd } from "@/lib/cart";
-import { updateContent, useContent } from "@/lib/content";
+import { updateContent, useAdminContent } from "@/lib/content";
 
 const statusTone: Record<Order["status"], string> = {
   pending: "text-accent",
@@ -14,7 +14,7 @@ const statusTone: Record<Order["status"], string> = {
 
 export function OrdersTab() {
   const orders = useOrders();
-  const { approvals } = useContent();
+  const { approvals } = useAdminContent();
   const [filter, setFilter] = useState<"all" | Order["status"]>("all");
   const [err, setErr] = useState<Record<string, string>>({});
 

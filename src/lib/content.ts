@@ -190,10 +190,40 @@ function withDefaults<T>(base: T, saved: unknown): T {
   return out as T;
 }
 
+/** What shoppers see — only ever changes when the admin saves. */
 export const useContent = () => withDefaults(defaultContent, contentStore.use());
 
+/** Unsaved admin edits. `null` means "nothing pending". */
+export const draftStore = createStore<SiteContent | null>("wo-ara-content-draft-v1", null);
+
+/** What the admin screens edit: pending changes if any, otherwise the live copy. */
+export const useAdminContent = () => {
+  const draft = draftStore.use();
+  const live = contentStore.use();
+  return withDefaults(defaultContent, draft ?? live);
+};
+
+export const useHasContentDraft = () => draftStore.use() !== null;
+
 export function updateContent(patch: (c: SiteContent) => SiteContent) {
-  contentStore.set((c) => patch(structuredClone(c)));
+  const base = draftStore.get() ?? withDefaults(defaultContent, contentStore.get());
+  draftStore.set(patch(structuredClone(base)));
 }
 
+/** Push pending admin edits live. */
+export function publishContentDraft() {
+  const draft = draftStore.get();
+  if (draft) contentStore.set(draft);
+  draftStore.set(null);
+}
+
+export function discardContentDraft() {
+  draftStore.set(null);
+}
+
+/** The password is checked against the live copy, never against unsaved edits. */
+export const livePassword = () =>
+  withDefaults(defaultContent, contentStore.get()).settings.adminPassword;
+
 export const uid = () => Math.random().toString(36).slice(2, 9);
+
