@@ -47,7 +47,7 @@ export function SaveBar() {
 
   return (
     <>
-      <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-3xl lg:right-[calc(19rem+1rem)] lg:left-8 lg:mx-0">
+      <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-3xl lg:right-[280px] lg:left-16 lg:mx-0 lg:max-w-2xl">
         <div
           className={`grid grid-cols-1 items-center gap-3 rounded-sm border p-4 backdrop-blur sm:grid-cols-[minmax(0,1fr)_auto] ${
             dirty ? "border-accent/50 bg-card/95 glow-ring" : "border-border bg-card/90"
