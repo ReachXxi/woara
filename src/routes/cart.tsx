@@ -90,6 +90,27 @@ function CartPage() {
       .join("\n");
 
     trackCheckout(usd(charges.total));
+
+    // Try sharing the actual product images alongside the message (mobile / supported browsers).
+    const files = (
+      await Promise.all(lines.map((l, i) => toFile(l.image, `${order.ref}-${i + 1}`)))
+    ).filter((f): f is File => f !== null);
+
+    const nav = navigator as Navigator & {
+      canShare?: (d: ShareData & { files?: File[] }) => boolean;
+      share?: (d: ShareData & { files?: File[] }) => Promise<void>;
+    };
+
+    if (files.length && nav.share && nav.canShare?.({ files, text: msg })) {
+      try {
+        await nav.share({ files, text: msg, title: `Wọ Àrá order ${order.ref}` });
+        clearCart();
+        return;
+      } catch (e) {
+        if ((e as DOMException)?.name === "AbortError") return;
+      }
+    }
+
     window.open(
       `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`,
       "_blank",
