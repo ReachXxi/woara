@@ -36,19 +36,7 @@ function CartPage() {
   const couponOk =
     code.trim() !== "" && code.trim().toUpperCase() === checkout.couponCode.trim().toUpperCase();
 
-  async function toFile(src: string, filename: string): Promise<File | null> {
-    try {
-      const res = await fetch(src);
-      const blob = await res.blob();
-      if (!blob.type.startsWith("image/")) return null;
-      const ext = blob.type.split("/")[1]?.split("+")[0] ?? "jpg";
-      return new File([blob], `${filename}.${ext}`, { type: blob.type });
-    } catch {
-      return null;
-    }
-  }
-
-  async function pay() {
+  function pay() {
     if (!lines.length) return;
     if (!name.trim() || !phone.trim()) {
       setErr("Add your name and phone number so we can track the order.");
@@ -69,7 +57,22 @@ function CartPage() {
       ngnRate: settings.ngnRate,
     });
 
-    const body = lines.map((l) => `• ${l.name} × ${l.qty} — ${usd(l.price * l.qty)}`).join("\n");
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const imageLink = (src: string) => {
+      if (!src) return "";
+      if (/^https?:\/\//i.test(src)) return src;
+      if (src.startsWith("/")) return origin ? `${origin}${src}` : "";
+      return "";
+    };
+
+    const body = lines
+      .map((l) => {
+        const link = imageLink(l.image);
+        return [`• ${l.name} × ${l.qty} — ${usd(l.price * l.qty)}`, link ? `  ${link}` : ""]
+          .filter(Boolean)
+          .join("\n");
+      })
+      .join("\n");
     const msg = [
       settings.checkoutMessage,
       "",
@@ -90,27 +93,6 @@ function CartPage() {
       .join("\n");
 
     trackCheckout(usd(charges.total));
-
-    // Try sharing the actual product images alongside the message (mobile / supported browsers).
-    const files = (
-      await Promise.all(lines.map((l, i) => toFile(l.image, `${order.ref}-${i + 1}`)))
-    ).filter((f): f is File => f !== null);
-
-    const nav = navigator as Navigator & {
-      canShare?: (d: ShareData & { files?: File[] }) => boolean;
-      share?: (d: ShareData & { files?: File[] }) => Promise<void>;
-    };
-
-    if (files.length && nav.share && nav.canShare?.({ files, text: msg })) {
-      try {
-        await nav.share({ files, text: msg, title: `Wọ Àrá order ${order.ref}` });
-        clearCart();
-        return;
-      } catch (e) {
-        if ((e as DOMException)?.name === "AbortError") return;
-      }
-    }
-
     window.open(
       `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`,
       "_blank",
