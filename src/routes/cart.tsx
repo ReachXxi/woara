@@ -36,7 +36,19 @@ function CartPage() {
   const couponOk =
     code.trim() !== "" && code.trim().toUpperCase() === checkout.couponCode.trim().toUpperCase();
 
-  function pay() {
+  async function toFile(src: string, filename: string): Promise<File | null> {
+    try {
+      const res = await fetch(src);
+      const blob = await res.blob();
+      if (!blob.type.startsWith("image/")) return null;
+      const ext = blob.type.split("/")[1]?.split("+")[0] ?? "jpg";
+      return new File([blob], `${filename}.${ext}`, { type: blob.type });
+    } catch {
+      return null;
+    }
+  }
+
+  async function pay() {
     if (!lines.length) return;
     if (!name.trim() || !phone.trim()) {
       setErr("Add your name and phone number so we can track the order.");
