@@ -69,22 +69,7 @@ function CartPage() {
       ngnRate: settings.ngnRate,
     });
 
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const imageLink = (src: string) => {
-      if (!src) return "";
-      if (/^https?:\/\//i.test(src)) return src;
-      if (src.startsWith("/")) return origin ? `${origin}${src}` : "";
-      return "";
-    };
-
-    const body = lines
-      .map((l) => {
-        const link = imageLink(l.image);
-        return [`• ${l.name} × ${l.qty} — ${usd(l.price * l.qty)}`, link ? `  ${link}` : ""]
-          .filter(Boolean)
-          .join("\n");
-      })
-      .join("\n");
+    const body = lines.map((l) => `• ${l.name} × ${l.qty} — ${usd(l.price * l.qty)}`).join("\n");
     const msg = [
       settings.checkoutMessage,
       "",
