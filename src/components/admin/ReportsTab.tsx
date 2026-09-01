@@ -146,6 +146,7 @@ export function ReportsTab() {
           ))}
         </ul>
       </Panel>
+      <SheetsPanel />
     </div>
   );
 }
