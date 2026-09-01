@@ -5,6 +5,7 @@ import { useOrders, type Order } from "@/lib/orders";
 import { ngn, usd } from "@/lib/cart";
 import { download, toCsv } from "@/lib/csv";
 import { useContent } from "@/lib/content";
+import { SheetsPanel } from "@/components/admin/SheetsPanel";
 
 const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
 
@@ -145,6 +146,7 @@ export function ReportsTab() {
           ))}
         </ul>
       </Panel>
+      <SheetsPanel />
     </div>
   );
 }
