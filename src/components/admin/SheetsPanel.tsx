@@ -130,7 +130,12 @@ export function SheetsPanel() {
       </p>
       <Field label="Spreadsheet ID or URL (optional)" value={id} onChange={setId} />
       <div className="flex flex-wrap items-center gap-2">
-        <Btn tone="gold" onClick={busy ? undefined : run}>
+        <Btn
+          tone="gold"
+          onClick={() => {
+            if (!busy) void run();
+          }}
+        >
           {busy ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Sheet className="h-3 w-3" />}
           {busy ? "Syncing…" : state.spreadsheetId ? "Sync now" : "Create & sync"}
         </Btn>
