@@ -77,7 +77,6 @@ function CartPage() {
     const previewLink = lines.map((l) => imageLink(l.image)).find(Boolean) ?? "";
     const msg = [
       previewLink,
-      previewLink ? "" : "",
       settings.checkoutMessage,
       "",
       `Order ref: ${order.ref}`,
