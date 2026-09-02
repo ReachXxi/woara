@@ -73,7 +73,10 @@ function CartPage() {
           .join("\n");
       })
       .join("\n");
+    // WhatsApp only previews the first link in a message, so lead with a product photo.
+    const previewLink = lines.map((l) => imageLink(l.image)).find(Boolean) ?? "";
     const msg = [
+      previewLink,
       settings.checkoutMessage,
       "",
       `Order ref: ${order.ref}`,
