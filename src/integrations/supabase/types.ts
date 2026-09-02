@@ -14,7 +14,207 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      admin_config: {
+        Row: {
+          id: boolean
+          password: string
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          password: string
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          password?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      admin_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          token?: string
+        }
+        Relationships: []
+      }
+      analytics_events: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label?: string
+          type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          type?: string
+        }
+        Relationships: []
+      }
+      drafts: {
+        Row: {
+          data: Json | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          data?: Json | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          data?: Json | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      orders: {
+        Row: {
+          approved_at: string | null
+          created_at: string
+          discount: number
+          id: string
+          items: Json
+          name: string
+          ngn_rate: number
+          note: string
+          phone: string
+          receipt: string
+          ref: string
+          shipping: number
+          status: string
+          subtotal: number
+          total: number
+          vat: number
+        }
+        Insert: {
+          approved_at?: string | null
+          created_at?: string
+          discount?: number
+          id?: string
+          items?: Json
+          name?: string
+          ngn_rate?: number
+          note?: string
+          phone?: string
+          receipt?: string
+          ref: string
+          shipping?: number
+          status?: string
+          subtotal?: number
+          total?: number
+          vat?: number
+        }
+        Update: {
+          approved_at?: string | null
+          created_at?: string
+          discount?: number
+          id?: string
+          items?: Json
+          name?: string
+          ngn_rate?: number
+          note?: string
+          phone?: string
+          receipt?: string
+          ref?: string
+          shipping?: number
+          status?: string
+          subtotal?: number
+          total?: number
+          vat?: number
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          category: string
+          description: string
+          discount_pct: number | null
+          id: string
+          image: string
+          images: Json
+          in_stock: boolean
+          name: string
+          price: number
+          shipping_fee: number | null
+          sort_order: number
+          updated_at: string
+          vat_rate: number | null
+          video: string
+        }
+        Insert: {
+          category?: string
+          description?: string
+          discount_pct?: number | null
+          id: string
+          image?: string
+          images?: Json
+          in_stock?: boolean
+          name?: string
+          price?: number
+          shipping_fee?: number | null
+          sort_order?: number
+          updated_at?: string
+          vat_rate?: number | null
+          video?: string
+        }
+        Update: {
+          category?: string
+          description?: string
+          discount_pct?: number | null
+          id?: string
+          image?: string
+          images?: Json
+          in_stock?: boolean
+          name?: string
+          price?: number
+          shipping_fee?: number | null
+          sort_order?: number
+          updated_at?: string
+          vat_rate?: number | null
+          video?: string
+        }
+        Relationships: []
+      }
+      site_content: {
+        Row: {
+          data: Json
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          data?: Json
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          data?: Json
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
