@@ -2,17 +2,14 @@ import { useState } from "react";
 import { CheckCircle2, Lock, Save, Undo2 } from "lucide-react";
 import { Btn, Field } from "@/components/admin/ui";
 import { Modal } from "@/components/Modal";
-import {
-  discardContentDraft,
-  livePassword,
-  publishContentDraft,
-  useHasContentDraft,
-} from "@/lib/content";
+import { discardContentDraft, publishContentDraft, useHasContentDraft } from "@/lib/content";
 import { discardProductDraft, publishProductDraft, useHasProductDraft } from "@/lib/products";
+import { adminToken } from "@/lib/admin-session";
+import { discardDrafts, publishDrafts } from "@/lib/shop.functions";
 
 /**
  * Admin edits are held as pending changes until they are saved with the admin
- * password — saving pushes them to the live shop instantly.
+ * password — saving publishes them to the live shop for every visitor at once.
  */
 export function SaveBar() {
   const contentDirty = useHasContentDraft();
@@ -22,25 +19,35 @@ export function SaveBar() {
   const [ask, setAsk] = useState(false);
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  function save() {
-    if (pw !== livePassword()) {
-      setErr("Wrong admin password — nothing was published.");
-      return;
+  async function save() {
+    setBusy(true);
+    try {
+      const res = await publishDrafts({ data: { token: adminToken(), password: pw } });
+      if (!res.ok) {
+        setErr(res.error ?? "Wrong admin password — nothing was published.");
+        return;
+      }
+      publishContentDraft();
+      publishProductDraft();
+      setAsk(false);
+      setPw("");
+      setErr("");
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 3500);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not publish — try again.");
+    } finally {
+      setBusy(false);
     }
-    publishContentDraft();
-    publishProductDraft();
-    setAsk(false);
-    setPw("");
-    setErr("");
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 3500);
   }
 
   function discard() {
     discardContentDraft();
     discardProductDraft();
+    void discardDrafts({ data: { token: adminToken() } });
   }
 
   const changes = [contentDirty && "page content", productsDirty && "products"].filter(Boolean).join(" and ");
@@ -59,7 +66,7 @@ export function SaveBar() {
               {dirty
                 ? `Pending edits to ${changes} — save to publish them to the shop.`
                 : saved
-                  ? "Saved — the shop is showing your latest changes."
+                  ? "Saved — every open shop page updated instantly."
                   : "Everything you see here is what shoppers see."}
             </p>
           </div>
@@ -96,14 +103,14 @@ export function SaveBar() {
           className="mt-5 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            save();
+            void save();
           }}
         >
           <Field label="Admin password" type="password" value={pw} onChange={setPw} />
           {err && <p className="text-xs text-destructive">{err}</p>}
           <div className="flex flex-wrap gap-2">
-            <Btn tone="gold" type="submit">
-              <Lock className="h-3 w-3" /> Save &amp; publish
+            <Btn tone="gold" type="submit" disabled={busy}>
+              <Lock className="h-3 w-3" /> {busy ? "Publishing…" : "Save & publish"}
             </Btn>
             <Btn onClick={() => setAsk(false)}>Cancel</Btn>
           </div>
