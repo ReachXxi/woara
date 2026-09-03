@@ -52,11 +52,13 @@ export function Btn({
   onClick,
   tone = "ghost",
   type = "button",
+  disabled = false,
 }: {
   children: ReactNode;
   onClick?: () => void;
   tone?: "gold" | "ghost" | "danger";
   type?: "button" | "submit";
+  disabled?: boolean;
 }) {
   const cls =
     tone === "gold"
@@ -68,7 +70,8 @@ export function Btn({
     <button
       type={type}
       onClick={onClick}
-      className={`inline-flex items-center gap-2 rounded-sm px-4 py-2 wordmark text-[10px] transition-transform hover:-translate-y-0.5 ${cls}`}
+      disabled={disabled}
+      className={`inline-flex items-center gap-2 rounded-sm px-4 py-2 wordmark text-[10px] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 ${cls}`}
     >
       {children}
     </button>
