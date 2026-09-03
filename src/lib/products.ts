@@ -1,4 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { createLiveStore, createMemoryStore, debounce } from "./live";
+import { adminToken } from "./admin-session";
+import { saveDraft } from "./shop.functions";
 import p1 from "@/assets/p1.png.asset.json";
 import p2 from "@/assets/p2.png.asset.json";
 import p3 from "@/assets/p3.png.asset.json";
@@ -19,9 +22,7 @@ export type Product = {
   discountPct?: number | undefined;
 };
 
-const KEY = "wo-ara-products-v1";
-const DRAFT_KEY = "wo-ara-products-draft-v1";
-
+/** Only used as the CSV/reset template — the shop itself reads the database. */
 export const seedProducts: Product[] = [
   {
     id: "p1",
@@ -73,10 +74,37 @@ export const seedProducts: Product[] = [
   },
 ];
 
-let products: Product[] = seedProducts;
-/** Unsaved admin edits — `null` means the shop and the admin agree. */
-let draft: Product[] | null = null;
-const listeners = new Set<() => void>();
+type Row = {
+  id: string;
+  name: string;
+  price: number | string;
+  category: string;
+  image: string;
+  images: unknown;
+  video: string;
+  description: string;
+  in_stock: boolean;
+  vat_rate: number | string | null;
+  shipping_fee: number | string | null;
+  discount_pct: number | string | null;
+};
+
+const num = (v: unknown) => (v === null || v === undefined || v === "" ? undefined : Number(v));
+
+const fromRow = (r: Row): Product => ({
+  id: r.id,
+  name: r.name,
+  price: Number(r.price) || 0,
+  category: r.category,
+  image: r.image,
+  images: Array.isArray(r.images) ? (r.images as string[]) : [],
+  video: r.video ?? "",
+  description: r.description ?? "",
+  inStock: r.in_stock,
+  vatRate: num(r.vat_rate),
+  shippingFee: num(r.shipping_fee),
+  discountPct: num(r.discount_pct),
+});
 
 const normalize = (list: Product[]) =>
   list.map((p) => ({
@@ -85,102 +113,65 @@ const normalize = (list: Product[]) =>
     video: typeof p.video === "string" ? p.video : "",
   }));
 
-function persist() {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(KEY, JSON.stringify(products));
-  if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  else localStorage.removeItem(DRAFT_KEY);
+/** Live catalogue — database backed, realtime, shared by every visitor. */
+export const productsStore = createLiveStore<Product[]>(
+  [],
+  async () => {
+    const { data } = await supabase
+      .from("products")
+      .select("*")
+      .order("sort_order", { ascending: true });
+    return ((data ?? []) as Row[]).map(fromRow);
+  },
+  "products",
+);
+
+/** Unsaved admin edits to the catalogue. */
+const draftStore = createMemoryStore<Product[] | null>(null);
+
+const pushDraft = debounce((list: Product[] | null) => {
+  const token = adminToken();
+  if (!token) return;
+  void saveDraft({ data: { token, kind: "products", data: list } });
+}, 500);
+
+export function hydrateProductDraft(draft: unknown) {
+  draftStore.set(Array.isArray(draft) ? normalize(draft as Product[]) : null);
 }
 
-function emit() {
-  persist();
-  listeners.forEach((l) => l());
-}
+export const useProducts = () => productsStore.use();
 
-function hydrate() {
-  if (typeof window === "undefined") return;
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Product[];
-      if (Array.isArray(parsed) && parsed.length) products = normalize(parsed);
-    }
-    const rawDraft = localStorage.getItem(DRAFT_KEY);
-    const parsedDraft = rawDraft ? (JSON.parse(rawDraft) as Product[]) : null;
-    draft = Array.isArray(parsedDraft) ? normalize(parsedDraft) : null;
-  } catch {
-    /* ignore */
-  }
-}
-
-let hydrated = false;
-
-function subscribe(cb: () => void) {
-  if (!hydrated) {
-    hydrated = true;
-    hydrate();
-  }
-  listeners.add(cb);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY || e.key === DRAFT_KEY) {
-      hydrate();
-      listeners.forEach((l) => l());
-    }
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(cb);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-/** What shoppers see — only changes when the admin saves. */
-export function useProducts() {
-  return useSyncExternalStore(
-    subscribe,
-    () => products,
-    () => seedProducts,
-  );
-}
-
-/** What the admin edits: pending changes if any, otherwise the live list. */
 export function useAdminProducts() {
-  return useSyncExternalStore(
-    subscribe,
-    () => draft ?? products,
-    () => seedProducts,
-  );
+  const draft = draftStore.use();
+  const live = productsStore.use();
+  return draft ?? live;
 }
 
-export function useHasProductDraft() {
-  return useSyncExternalStore(
-    subscribe,
-    () => draft !== null,
-    () => false,
-  );
-}
+export const useHasProductDraft = () => draftStore.use() !== null;
 
-const editable = () => draft ?? products;
+const editable = () => draftStore.get() ?? productsStore.get();
+
+function setDraft(list: Product[]) {
+  draftStore.set(list);
+  pushDraft(list);
+}
 
 export function upsertProduct(product: Product) {
   const list = editable();
   const i = list.findIndex((p) => p.id === product.id);
-  draft = i === -1 ? [...list, product] : list.map((p) => (p.id === product.id ? product : p));
-  emit();
+  setDraft(i === -1 ? [...list, product] : list.map((p) => (p.id === product.id ? product : p)));
 }
 
 export function removeProduct(id: string) {
-  draft = editable().filter((p) => p.id !== id);
-  emit();
+  setDraft(editable().filter((p) => p.id !== id));
 }
 
 export function resetProducts() {
-  draft = seedProducts;
-  emit();
+  setDraft(seedProducts);
 }
 
 export function importProducts(list: Product[], mode: "merge" | "replace") {
-  if (mode === "replace") draft = normalize(list);
+  if (mode === "replace") setDraft(normalize(list));
   else {
     const next = [...editable()];
     for (const p of normalize(list)) {
@@ -188,21 +179,18 @@ export function importProducts(list: Product[], mode: "merge" | "replace") {
       if (i === -1) next.push(p);
       else next[i] = p;
     }
-    draft = next;
+    setDraft(next);
   }
-  emit();
 }
 
-/** Push pending product edits live. */
+/** Local cleanup after the server publishes the draft to the live table. */
 export function publishProductDraft() {
-  if (draft) products = draft;
-  draft = null;
-  emit();
+  draftStore.set(null);
+  void productsStore.refresh();
 }
 
 export function discardProductDraft() {
-  draft = null;
-  emit();
+  draftStore.set(null);
 }
 
 export const productCsvHeader = [
