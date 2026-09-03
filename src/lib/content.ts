@@ -1,4 +1,7 @@
-import { createStore } from "./store";
+import { supabase } from "@/integrations/supabase/client";
+import { createLiveStore, createMemoryStore, debounce } from "./live";
+import { adminToken } from "./admin-session";
+import { saveDraft } from "./shop.functions";
 import { defaultTheme, type ThemeTokens } from "./theme";
 import p1 from "@/assets/p1.png.asset.json";
 import p2 from "@/assets/p2.png.asset.json";
@@ -177,12 +180,10 @@ export const defaultContent: SiteContent = {
   },
 };
 
-export const contentStore = createStore<SiteContent>("wo-ara-content-v1", defaultContent);
-
 type Dict = Record<string, unknown>;
 const isPlain = (v: unknown): v is Dict => !!v && typeof v === "object" && !Array.isArray(v);
 
-/** Fills in any keys added after a visitor's copy was saved locally. */
+/** Fills in any keys added after a copy was stored. */
 function withDefaults<T>(base: T, saved: unknown): T {
   if (!isPlain(base) || !isPlain(saved)) return (saved === undefined ? base : (saved as T));
   const out: Dict = { ...base };
@@ -190,11 +191,32 @@ function withDefaults<T>(base: T, saved: unknown): T {
   return out as T;
 }
 
-/** What shoppers see — only ever changes when the admin saves. */
-export const useContent = () => withDefaults(defaultContent, contentStore.use());
+/** Live site content — read from the database, kept in sync in real time. */
+export const contentStore = createLiveStore<SiteContent>(
+  defaultContent,
+  async () => {
+    const { data } = await supabase.from("site_content").select("data").eq("id", "live").maybeSingle();
+    return withDefaults(defaultContent, data?.data ?? {});
+  },
+  "site_content",
+);
+
+/** What shoppers see. */
+export const useContent = () => contentStore.use();
 
 /** Unsaved admin edits. `null` means "nothing pending". */
-export const draftStore = createStore<SiteContent | null>("wo-ara-content-draft-v1", null);
+export const draftStore = createMemoryStore<SiteContent | null>(null);
+
+const pushDraft = debounce((data: SiteContent | null) => {
+  const token = adminToken();
+  if (!token) return;
+  void saveDraft({ data: { token, kind: "content", data } });
+}, 500);
+
+/** Called once the admin signs in, with whatever draft the server is holding. */
+export function hydrateContentDraft(draft: unknown) {
+  draftStore.set(draft ? withDefaults(defaultContent, draft) : null);
+}
 
 /** What the admin screens edit: pending changes if any, otherwise the live copy. */
 export const useAdminContent = () => {
@@ -206,24 +228,22 @@ export const useAdminContent = () => {
 export const useHasContentDraft = () => draftStore.use() !== null;
 
 export function updateContent(patch: (c: SiteContent) => SiteContent) {
-  const base = draftStore.get() ?? withDefaults(defaultContent, contentStore.get());
-  draftStore.set(patch(structuredClone(base)));
+  const base = draftStore.get() ?? contentStore.get();
+  const next = patch(structuredClone(base));
+  draftStore.set(next);
+  pushDraft(next);
 }
 
-/** Push pending admin edits live. */
+/** Local cleanup after the server has published the draft. */
 export function publishContentDraft() {
-  const draft = draftStore.get();
-  if (draft) contentStore.set(draft);
   draftStore.set(null);
+  void contentStore.refresh();
 }
 
 export function discardContentDraft() {
   draftStore.set(null);
 }
 
-/** The password is checked against the live copy, never against unsaved edits. */
-export const livePassword = () =>
-  withDefaults(defaultContent, contentStore.get()).settings.adminPassword;
-
 export const uid = () => Math.random().toString(36).slice(2, 9);
+
 
