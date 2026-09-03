@@ -140,12 +140,9 @@ export const publishDrafts = createServerFn({ method: "POST" })
 
     if (contentDraft) {
       const clone = structuredClone(contentDraft) as Json;
+      // The password lives in `admin_config`, never in publicly readable content.
       const settings = clone["settings"] as Json | undefined;
-      const nextPassword = typeof settings?.["adminPassword"] === "string" ? String(settings["adminPassword"]) : "";
       if (settings) delete settings["adminPassword"];
-      if (nextPassword && nextPassword !== expected) {
-        await client.from("admin_config").update({ password: nextPassword, updated_at: new Date().toISOString() }).eq("id", true);
-      }
       const { error } = await client
         .from("site_content")
         .upsert({ id: "live", data: clone, updated_at: new Date().toISOString() });
