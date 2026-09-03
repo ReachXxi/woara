@@ -43,14 +43,29 @@ export const Route = createFileRoute("/admin")({
 const TABS = ["Dashboard", "Orders", "Reports", "Products", "Landing Page", "Ads", "Theme & Logo", "Settings"] as const;
 type Tab = (typeof TABS)[number];
 
-const AUTH_KEY = "wo-ara-admin-auth";
-
 /* ---------- login ---------- */
 
 function Login({ onOk }: { onOk: () => void }) {
-  const password = useContent().settings.adminPassword;
   const [v, setV] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    setBusy(true);
+    try {
+      const res = await adminLogin({ data: { password: v } });
+      if (!res.ok) {
+        setErr("Wrong password.");
+        return;
+      }
+      adminTokenStore.set(res.token);
+      onOk();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Could not sign in.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <SiteShell>
@@ -63,16 +78,13 @@ function Login({ onOk }: { onOk: () => void }) {
           className="mt-8 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (v === password) {
-              sessionStorage.setItem(AUTH_KEY, "1");
-              onOk();
-            } else setErr("Wrong password.");
+            void submit();
           }}
         >
           <Field label="Password" type="password" value={v} onChange={setV} />
           {err && <p className="text-xs text-destructive">{err}</p>}
-          <Btn tone="gold" type="submit">
-            <Lock className="h-3.5 w-3.5" /> Enter studio
+          <Btn tone="gold" type="submit" disabled={busy}>
+            <Lock className="h-3.5 w-3.5" /> {busy ? "Checking…" : "Enter studio"}
           </Btn>
         </form>
       </section>
