@@ -10,6 +10,7 @@ import { ReportsTab } from "@/components/admin/ReportsTab";
 import { ThemeTab } from "@/components/admin/ThemeTab";
 import { download, parseCsv, toCsv } from "@/lib/csv";
 import {
+  hydrateProductDraft,
   importProducts,
   productCsvHeader,
   removeProduct,
@@ -20,9 +21,18 @@ import {
   useProducts,
   type Product,
 } from "@/lib/products";
-import { defaultContent, uid, updateContent, useAdminContent, useContent } from "@/lib/content";
+import { defaultContent, hydrateContentDraft, uid, updateContent, useAdminContent } from "@/lib/content";
 import { SaveBar } from "@/components/admin/SaveBar";
-import { analyticsStore, sum, useAnalytics } from "@/lib/analytics";
+import { hydrateAnalytics, sum, useAnalytics } from "@/lib/analytics";
+import { hydrateOrders } from "@/lib/orders";
+import { adminTokenStore, useAdminToken } from "@/lib/admin-session";
+import {
+  adminLogin,
+  adminLogout,
+  clearAnalytics,
+  loadAdminState,
+  setAdminPassword,
+} from "@/lib/shop.functions";
 import { usd } from "@/lib/cart";
 
 export const Route = createFileRoute("/admin")({
