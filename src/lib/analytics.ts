@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { createStore } from "./store";
+import { supabase } from "@/integrations/supabase/client";
+import { createMemoryStore } from "./live";
 
 export type Analytics = {
   pageViews: Record<string, number>;
@@ -19,42 +20,51 @@ const seed: Analytics = {
   events: [],
 };
 
-export const analyticsStore = createStore<Analytics>("wo-ara-analytics-v1", seed);
+export const analyticsStore = createMemoryStore<Analytics>(seed);
 export const useAnalytics = () => analyticsStore.use();
 
-function log(type: string, label: string) {
-  analyticsStore.set((a) => ({
-    ...a,
-    events: [{ t: Date.now(), type, label }, ...a.events].slice(0, 100),
-  }));
+type Event = { type: string; label: string; created_at: string };
+
+/** Turns raw event rows from the database into the dashboard shape. */
+export function hydrateAnalytics(rows: unknown) {
+  if (!Array.isArray(rows)) return;
+  const a: Analytics = { pageViews: {}, productClicks: {}, adClicks: {}, addToCart: 0, checkouts: 0, events: [] };
+  for (const e of rows as Event[]) {
+    if (e.type === "view") a.pageViews[e.label] = (a.pageViews[e.label] ?? 0) + 1;
+    if (e.type === "product") a.productClicks[e.label] = (a.productClicks[e.label] ?? 0) + 1;
+    if (e.type === "ad") a.adClicks[e.label] = (a.adClicks[e.label] ?? 0) + 1;
+    if (e.type === "cart") a.addToCart += 1;
+    if (e.type === "checkout") a.checkouts += 1;
+  }
+  a.events = (rows as Event[])
+    .slice(0, 100)
+    .map((e) => ({ t: new Date(e.created_at).getTime(), type: e.type, label: e.label }));
+  analyticsStore.set(a);
+}
+
+function record(type: string, label: string) {
+  if (typeof window === "undefined") return;
+  void supabase.from("analytics_events").insert({ type, label: label.slice(0, 200) });
 }
 
 export function trackPageView(path: string) {
-  analyticsStore.set((a) => ({ ...a, pageViews: { ...a.pageViews, [path]: (a.pageViews[path] ?? 0) + 1 } }));
-  log("view", path);
+  record("view", path);
 }
 
 export function trackProductClick(id: string) {
-  analyticsStore.set((a) => ({
-    ...a,
-    productClicks: { ...a.productClicks, [id]: (a.productClicks[id] ?? 0) + 1 },
-  }));
-  log("product", id);
+  record("product", id);
 }
 
 export function trackAdClick(id: string) {
-  analyticsStore.set((a) => ({ ...a, adClicks: { ...a.adClicks, [id]: (a.adClicks[id] ?? 0) + 1 } }));
-  log("ad", id);
+  record("ad", id);
 }
 
 export function trackAddToCart(name: string) {
-  analyticsStore.set((a) => ({ ...a, addToCart: a.addToCart + 1 }));
-  log("cart", name);
+  record("cart", name);
 }
 
 export function trackCheckout(total: string) {
-  analyticsStore.set((a) => ({ ...a, checkouts: a.checkouts + 1 }));
-  log("checkout", total);
+  record("checkout", total);
 }
 
 export function usePageView(path: string) {
