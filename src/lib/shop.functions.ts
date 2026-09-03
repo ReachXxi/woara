@@ -248,3 +248,20 @@ export const clearAnalytics = createServerFn({ method: "POST" })
     await client.from("analytics_events").delete().neq("type", "");
     return { ok: true };
   });
+
+/** Changes the admin password immediately (it is never stored in site content). */
+export const setAdminPassword = createServerFn({ method: "POST" })
+  .inputValidator((input: { token: string; password: string }) => ({
+    token: String(input?.token ?? ""),
+    password: String(input?.password ?? ""),
+  }))
+  .handler(async ({ data }) => {
+    const client = await authed(data.token);
+    if (data.password.length < 6) return { ok: false as const, error: "Use at least 6 characters." };
+    const { error } = await client
+      .from("admin_config")
+      .update({ password: data.password, updated_at: new Date().toISOString() })
+      .eq("id", true);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
