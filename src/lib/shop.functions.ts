@@ -6,7 +6,9 @@ import { createServerFn } from "@tanstack/react-start";
  * checks against the `admin_sessions` table before touching anything.
  */
 
-type Json = Record<string, unknown>;
+// Loose JSON shape: these payloads are validated at the boundaries below.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = any;
 
 const SESSION_HOURS = 12;
 
@@ -196,7 +198,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       name: str("name", 120),
       phone: str("phone", 40),
       note: str("note", 1000),
-      items,
+      items: items as Json,
       subtotal: num("subtotal"),
       discount: num("discount"),
       vat: num("vat"),
