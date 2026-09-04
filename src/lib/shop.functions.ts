@@ -76,7 +76,7 @@ export const loadAdminState = createServerFn({ method: "POST" })
 
     return {
       contentDraft: draftRow("content") as Json | null,
-      productDraft: draftRow("products") as unknown[] | null,
+      productDraft: draftRow("products") as Json[] | null,
       orders: orders.data ?? [],
       events: events.data ?? [],
       adminPassword: password,
