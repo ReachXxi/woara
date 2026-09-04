@@ -162,7 +162,17 @@ function Dashboard() {
 
       <Panel
         title="Recent activity"
-        action={<Btn onClick={() => analyticsStore.reset()}><RotateCcw className="h-3 w-3" /> Reset</Btn>}
+        action={
+          <Btn
+            onClick={() => {
+              void clearAnalytics({ data: { token: adminTokenStore.get() } });
+              hydrateAnalytics([]);
+            }}
+          >
+            <RotateCcw className="h-3 w-3" /> Reset
+          </Btn>
+        }
+
       >
         <ul className="space-y-1.5 text-xs">
           {a.events.length === 0 && <li className="text-muted-foreground">Nothing yet.</li>}
@@ -850,11 +860,8 @@ function SettingsTab() {
           onChange={(v) => updateContent((x) => ((x.settings.ngnRate = Number(v) || 0), x))}
         />
         <Field label="Sidebar tagline" value={s.tagline} onChange={(v) => updateContent((x) => ((x.settings.tagline = v), x))} />
-        <Field
-          label="Admin password"
-          value={s.adminPassword}
-          onChange={(v) => updateContent((x) => ((x.settings.adminPassword = v), x))}
-        />
+        <AdminPasswordField />
+
       </Panel>
       <CheckoutPanel />
       <Btn tone="danger" onClick={() => updateContent(() => structuredClone(defaultContent))}>
@@ -866,15 +873,61 @@ function SettingsTab() {
 
 /* ---------- shell ---------- */
 
+/** Password changes apply immediately and are stored outside public content. */
+function AdminPasswordField() {
+  const [v, setV] = useState("");
+  const [msg, setMsg] = useState("");
+
+  async function apply() {
+    const res = await setAdminPassword({ data: { token: adminTokenStore.get(), password: v } });
+    setMsg(res.ok ? "Admin password updated." : (res.error ?? "Could not update."));
+    if (res.ok) setV("");
+  }
+
+  return (
+    <div className="space-y-2">
+      <Field label="New admin password" type="password" value={v} onChange={setV} />
+      <div className="flex items-center gap-3">
+        <Btn onClick={() => void apply()} disabled={!v}>
+          <Lock className="h-3 w-3" /> Change password
+        </Btn>
+        {msg && <span className="text-xs text-muted-foreground">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
 function Admin() {
-  const [authed, setAuthed] = useState(false);
+  const token = useAdminToken();
   const [tab, setTab] = useState<Tab>("Dashboard");
+  const [ready, setReady] = useState(false);
 
+  // Pull everything only the admin may see: pending drafts, orders, analytics.
   useEffect(() => {
-    setAuthed(sessionStorage.getItem(AUTH_KEY) === "1");
-  }, []);
+    if (!token) {
+      setReady(false);
+      return;
+    }
+    let live = true;
+    void (async () => {
+      try {
+        const state = await loadAdminState({ data: { token } });
+        if (!live) return;
+        hydrateContentDraft(state.contentDraft);
+        hydrateProductDraft(state.productDraft);
+        hydrateOrders(state.orders);
+        hydrateAnalytics(state.events);
+        setReady(true);
+      } catch {
+        adminTokenStore.set("");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [token]);
 
-  if (!authed) return <Login onOk={() => setAuthed(true)} />;
+  if (!token) return <Login onOk={() => undefined} />;
 
   return (
     <SiteShell>
@@ -885,16 +938,18 @@ function Admin() {
             <h1 className="mt-3 text-3xl sm:text-4xl">
               <span className="gold-text">Admin</span>
             </h1>
+            {!ready && <p className="mt-2 text-xs text-muted-foreground">Loading studio data…</p>}
           </div>
           <Btn
             onClick={() => {
-              sessionStorage.removeItem(AUTH_KEY);
-              setAuthed(false);
+              void adminLogout({ data: { token } });
+              adminTokenStore.set("");
             }}
           >
             <LogOut className="h-3 w-3" /> Log out
           </Btn>
         </div>
+
 
         <div className="mt-8 flex flex-wrap gap-2 border-b border-border pb-3">
           {TABS.map((t) => (
