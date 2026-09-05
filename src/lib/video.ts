@@ -5,6 +5,8 @@ export type ResolvedVideo = {
   /** Vertical players (reels, shorts, tiktok) look best in a 9:16 frame. */
   portrait: boolean;
   provider: string;
+  /** True when the video starts playing on its own, with no post card or play button. */
+  instant: boolean;
 };
 
 const clean = (raw: string) => raw.trim().replace(/^@/, "");
@@ -21,7 +23,7 @@ function id(url: string, re: RegExp) {
  */
 export function resolveVideo(raw: string, opts: { autoplay?: boolean; loop?: boolean; muted?: boolean } = {}): ResolvedVideo {
   const url = clean(raw ?? "");
-  if (!url) return { kind: "none", src: "", portrait: false, provider: "" };
+  if (!url) return { kind: "none", src: "", portrait: false, instant: INSTANT, provider: "" };
 
   const autoplay = opts.autoplay !== false;
   const muted = opts.muted ?? false;
@@ -30,12 +32,12 @@ export function resolveVideo(raw: string, opts: { autoplay?: boolean; loop?: boo
 
   // Already an embed/player URL — trust it.
   if (/\/(embed|player|plugins\/video\.php|embed\/v2)\//.test(url) && /^https?:\/\//.test(url)) {
-    return { kind: "iframe", src: url, portrait: /tiktok|reel|shorts/.test(url), provider: "embed" };
+    return { kind: "iframe", src: url, portrait: /tiktok|reel|shorts/.test(url), instant: INSTANT, provider: "embed" };
   }
 
   // Direct file or stream
   if (/\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(url) || url.startsWith("data:video") || url.startsWith("blob:")) {
-    return { kind: "file", src: url, portrait: false, provider: "file" };
+    return { kind: "file", src: url, portrait: false, instant: INSTANT, provider: "file" };
   }
 
   const yt = id(url, /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{6,})/);
@@ -101,7 +103,7 @@ export function resolveVideo(raw: string, opts: { autoplay?: boolean; loop?: boo
   if (gd) return { kind: "iframe", src: `https://drive.google.com/file/d/${gd}/preview`, portrait: false, provider: "drive" };
 
   // Unknown http link — try it as a file, the player will show controls or fail gracefully.
-  if (/^https?:\/\//.test(url)) return { kind: "file", src: url, portrait: false, provider: "link" };
+  if (/^https?:\/\//.test(url)) return { kind: "file", src: url, portrait: false, instant: INSTANT, provider: "link" };
 
-  return { kind: "none", src: "", portrait: false, provider: "" };
+  return { kind: "none", src: "", portrait: false, instant: INSTANT, provider: "" };
 }
