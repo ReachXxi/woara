@@ -162,6 +162,7 @@ export type Database = {
           updated_at: string
           vat_rate: number | null
           video: string
+          video_file: string
         }
         Insert: {
           category?: string
@@ -178,6 +179,7 @@ export type Database = {
           updated_at?: string
           vat_rate?: number | null
           video?: string
+          video_file?: string
         }
         Update: {
           category?: string
@@ -194,6 +196,7 @@ export type Database = {
           updated_at?: string
           vat_rate?: number | null
           video?: string
+          video_file?: string
         }
         Relationships: []
       }
