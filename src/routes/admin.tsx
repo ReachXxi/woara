@@ -197,6 +197,7 @@ const blank = (): Product => ({
   image: "",
   images: [],
   video: "",
+  videoFile: "",
   description: "",
   inStock: true,
   vatRate: undefined,
@@ -256,9 +257,13 @@ function ProductsTab() {
               label="Additional images (gallery on the product page)"
             />
             <Field
-              label="Preview video URL (YouTube, Instagram, TikTok, X, Facebook, Vimeo or .mp4)"
+              label="Preview video link (YouTube, Vimeo, Instagram, TikTok, X, Facebook)"
               value={draft.video}
               onChange={(v) => setDraft({ ...draft, video: v })}
+            />
+            <VideoFileField
+              value={draft.videoFile ?? ""}
+              onChange={(v) => setDraft({ ...draft, videoFile: v })}
             />
             <div className="grid gap-4 sm:grid-cols-3">
               <Field
@@ -339,6 +344,7 @@ function ProductCsvPanel() {
         p.image,
         p.images.join("|"),
         p.video,
+        p.videoFile ?? "",
         p.description,
         String(p.inStock),
         p.vatRate ?? "",
@@ -366,6 +372,7 @@ function ProductCsvPanel() {
           image: r[idx("image")] ?? "",
           images: (r[idx("images")] ?? "").split("|").map((x) => x.trim()).filter(Boolean),
           video: r[idx("video")] ?? "",
+          videoFile: r[idx("videofile")] ?? "",
           description: r[idx("description")] ?? "",
           inStock: (r[idx("instock")] ?? "true").trim().toLowerCase() !== "false",
           vatRate: num(r[idx("vatrate")]),

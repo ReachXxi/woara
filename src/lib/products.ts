@@ -15,6 +15,7 @@ export type Product = {
   image: string;
   images: string[];
   video: string;
+  videoFile?: string;
   description: string;
   inStock: boolean;
   vatRate?: number | undefined;
@@ -82,6 +83,7 @@ type Row = {
   image: string;
   images: unknown;
   video: string;
+  video_file: string | null;
   description: string;
   in_stock: boolean;
   vat_rate: number | string | null;
@@ -99,6 +101,7 @@ const fromRow = (r: Row): Product => ({
   image: r.image,
   images: Array.isArray(r.images) ? (r.images as string[]) : [],
   video: r.video ?? "",
+  videoFile: r.video_file ?? "",
   description: r.description ?? "",
   inStock: r.in_stock,
   vatRate: num(r.vat_rate),
@@ -111,6 +114,7 @@ const normalize = (list: Product[]) =>
     ...p,
     images: Array.isArray(p.images) ? p.images : [],
     video: typeof p.video === "string" ? p.video : "",
+    videoFile: typeof p.videoFile === "string" ? p.videoFile : "",
   }));
 
 /** Live catalogue — database backed, realtime, shared by every visitor. */
@@ -201,6 +205,7 @@ export const productCsvHeader = [
   "image",
   "images",
   "video",
+  "videoFile",
   "description",
   "inStock",
   "vatRate",
@@ -210,7 +215,7 @@ export const productCsvHeader = [
 
 export const sampleProductCsv = [
   productCsvHeader.join(","),
-  'p-sample,"Indigo Wave Palazzo",130,Palazzo,https://example.com/front.jpg,"https://example.com/2.jpg|https://example.com/3.jpg",https://youtu.be/xxxx,"Wide-leg indigo adire palazzo.",true,7.5,0,0',
+  'p-sample,"Indigo Wave Palazzo",130,Palazzo,https://example.com/front.jpg,"https://example.com/2.jpg|https://example.com/3.jpg",https://youtu.be/xxxx,https://example.com/clip.mp4,"Wide-leg indigo adire palazzo.",true,7.5,0,0',
 ].join("\n");
 
 export const formatPrice = (n: number) =>

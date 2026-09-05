@@ -118,6 +118,7 @@ type ProductRow = {
   image: string;
   images: string[];
   video: string;
+  videoFile?: string;
   description: string;
   inStock: boolean;
   vatRate?: number | null;
@@ -160,6 +161,7 @@ export const publishDrafts = createServerFn({ method: "POST" })
         image: p.image ?? "",
         images: Array.isArray(p.images) ? p.images : [],
         video: p.video ?? "",
+        video_file: p.videoFile ?? "",
         description: p.description ?? "",
         in_stock: p.inStock !== false,
         vat_rate: p.vatRate ?? null,
