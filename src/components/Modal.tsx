@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { resolveVideo } from "@/lib/video";
+import { bestVideo } from "@/lib/video";
 
 export function Modal({
   open,
@@ -49,8 +49,21 @@ export function Modal({
   );
 }
 
-export function VideoModal({ open, onClose, url, title }: { open: boolean; onClose: () => void; url: string; title: string }) {
-  const video = resolveVideo(url, { autoplay: true });
+export function VideoModal({
+  open,
+  onClose,
+  url,
+  file,
+  title,
+}: {
+  open: boolean;
+  onClose: () => void;
+  url: string;
+  file?: string;
+  title: string;
+}) {
+  const video = bestVideo(file, url, { autoplay: true, muted: true, loop: true });
+  const original = video.provider === "file" && file ? file : url;
 
   return (
     <Modal open={open} onClose={onClose} wide label={title}>
@@ -71,14 +84,28 @@ export function VideoModal({ open, onClose, url, title }: { open: boolean; onClo
             className="h-full w-full border-0"
           />
         ) : video.kind === "file" ? (
-          <video src={video.src} controls autoPlay playsInline className="h-full w-full object-contain" />
+          <video
+            src={video.src}
+            controls
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            className="h-full w-full object-contain"
+          />
         ) : (
           <div className="grid h-full place-items-center text-xs text-muted-foreground">No video added yet.</div>
         )}
       </div>
+      {video.kind !== "none" && !video.instant && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Tap play — this platform requires it. Add a direct video file in the admin for instant playback.
+        </p>
+      )}
       {video.kind !== "none" && (
         <a
-          href={url}
+          href={original}
           target="_blank"
           rel="noreferrer"
           className="mt-3 inline-block hairline-link wordmark text-[10px] text-muted-foreground hover:text-accent"
@@ -89,3 +116,4 @@ export function VideoModal({ open, onClose, url, title }: { open: boolean; onClo
     </Modal>
   );
 }
+
