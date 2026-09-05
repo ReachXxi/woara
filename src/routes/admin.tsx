@@ -4,6 +4,7 @@ import { Plus, Trash2, Lock, LogOut, RotateCcw, Download, Upload } from "lucide-
 import { SiteShell } from "@/components/SiteShell";
 import { ImageField } from "@/components/ImageField";
 import { ImagesField } from "@/components/ImagesField";
+import { VideoFileField } from "@/components/VideoFileField";
 import { Btn, Field, Panel } from "@/components/admin/ui";
 import { OrdersTab } from "@/components/admin/OrdersTab";
 import { ReportsTab } from "@/components/admin/ReportsTab";
