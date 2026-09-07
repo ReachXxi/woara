@@ -133,6 +133,7 @@ function Shop() {
         open={preview !== null}
         onClose={() => setPreview(null)}
         url={preview?.url ?? ""}
+        file={preview?.file ?? ""}
         title={preview?.title ?? "Preview"}
       />
     </SiteShell>
