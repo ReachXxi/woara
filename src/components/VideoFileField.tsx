@@ -36,7 +36,18 @@ export function VideoFileField({
   return (
     <div className="space-y-2">
       <span className="wordmark text-[10px] text-muted-foreground">{label}</span>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(e) => {
+          pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-sm border border-border bg-secondary">
           {value ? <video src={value} muted playsInline className="h-full w-full object-cover" /> : null}
         </div>
