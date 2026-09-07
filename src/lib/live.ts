@@ -24,13 +24,16 @@ export function createLiveStore<T>(seed: T, load: () => Promise<T>, table: strin
     if (started || typeof window === "undefined") return;
     started = true;
     void refresh();
-    supabase
-      .channel(`live:${table}`)
+    // A unique channel name per subscription: reusing a name returns a channel
+    // that is already subscribed, which Supabase rejects.
+    const channel = supabase.channel(`live:${table}:${Math.random().toString(36).slice(2)}`);
+    channel
       .on("postgres_changes", { event: "*", schema: "public", table }, () => {
         void refresh();
       })
       .subscribe();
   }
+
 
   return {
     get: () => state,
