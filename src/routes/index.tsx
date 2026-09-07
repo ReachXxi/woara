@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
 function Shop() {
   const products = useProducts();
   const content = useContent();
-  const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
+  const [preview, setPreview] = useState<{ url: string; file: string; title: string } | null>(null);
   usePageView("/");
 
   return (
@@ -70,9 +70,9 @@ function Shop() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setPreview({ url: p.video ?? "", title: p.name });
+                    setPreview({ url: p.video ?? "", file: p.videoFile ?? "", title: p.name });
                   }}
-                  className="absolute inset-x-3 bottom-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-sm border border-accent/40 bg-background/80 p-3 text-left opacity-0 backdrop-blur transition-all duration-500 group-hover:opacity-100 focus:opacity-100"
+                  className="absolute inset-x-3 bottom-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-sm border border-accent/40 bg-background/80 p-3 text-left opacity-100 backdrop-blur transition-all duration-500 sm:opacity-0 group-hover:opacity-100 focus:opacity-100"
                 >
                   <PlayCircle className="h-5 w-5 shrink-0 text-accent" />
                   <span className="min-w-0">
@@ -133,6 +133,7 @@ function Shop() {
         open={preview !== null}
         onClose={() => setPreview(null)}
         url={preview?.url ?? ""}
+        file={preview?.file ?? ""}
         title={preview?.title ?? "Preview"}
       />
     </SiteShell>
