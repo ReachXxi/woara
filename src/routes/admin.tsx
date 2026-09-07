@@ -921,13 +921,17 @@ function Admin() {
       try {
         const state = await loadAdminState({ data: { token } });
         if (!live) return;
+        if (!state.ok) {
+          adminTokenStore.set("");
+          return;
+        }
         hydrateContentDraft(state.contentDraft);
         hydrateProductDraft(state.productDraft);
         hydrateOrders(state.orders);
         hydrateAnalytics(state.events);
         setReady(true);
       } catch {
-        adminTokenStore.set("");
+        if (live) adminTokenStore.set("");
       }
     })();
     return () => {

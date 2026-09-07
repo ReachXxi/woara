@@ -63,7 +63,23 @@ export const adminLogout = createServerFn({ method: "POST" })
 export const loadAdminState = createServerFn({ method: "POST" })
   .inputValidator((input: { token: string }) => ({ token: String(input?.token ?? "") }))
   .handler(async ({ data }) => {
-    const client = await authed(data.token);
+    const empty = {
+      ok: false as const,
+      contentDraft: null as Json | null,
+      productDraft: null as Json[] | null,
+      orders: [] as Json[],
+      events: [] as Json[],
+      adminPassword: "",
+    };
+
+    // An expired or unknown session is a normal signed-out state, not a crash.
+    const client = await db();
+    const { data: session } = await client
+      .from("admin_sessions")
+      .select("expires_at")
+      .eq("token", data.token)
+      .maybeSingle();
+    if (!data.token || !session || new Date(session.expires_at).getTime() < Date.now()) return empty;
 
     const [drafts, orders, events, password] = await Promise.all([
       client.from("drafts").select("id, data"),
@@ -75,6 +91,7 @@ export const loadAdminState = createServerFn({ method: "POST" })
     const draftRow = (id: string) => drafts.data?.find((d) => d.id === id)?.data ?? null;
 
     return {
+      ok: true as const,
       contentDraft: draftRow("content") as Json | null,
       productDraft: draftRow("products") as Json[] | null,
       orders: orders.data ?? [],
@@ -82,6 +99,7 @@ export const loadAdminState = createServerFn({ method: "POST" })
       adminPassword: password,
     };
   });
+
 
 export const saveDraft = createServerFn({ method: "POST" })
   .inputValidator((input: { token: string; kind: "content" | "products"; data: unknown }) => ({
