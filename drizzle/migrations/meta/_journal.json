@@ -15,6 +15,13 @@
       "when": 1788596546536,
       "tag": "0001_add_product_video_file",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1788780125031,
+      "tag": "0002_lock_down_admin_tables_grants",
+      "breakpoints": true
     }
   ]
 }
