@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
 function Shop() {
   const products = useProducts();
   const content = useContent();
-  const [preview, setPreview] = useState<{ url: string; title: string } | null>(null);
+  const [preview, setPreview] = useState<{ url: string; file: string; title: string } | null>(null);
   usePageView("/");
 
   return (
